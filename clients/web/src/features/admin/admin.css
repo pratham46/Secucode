@@ -1,0 +1,92 @@
+/* People, roles and college setup. */
+.view { display: grid; gap: 20px; animation: page-in var(--dur-page) var(--ease-out); }
+.back { justify-self: start; color: var(--text-secondary); text-decoration: none; }
+.back:hover { color: var(--text-primary); }
+a.btn { text-decoration: none; }
+.plain { list-style: none; margin: 0; padding: 0; }
+.ruled > li { padding: 12px 0; border-top: 1px solid var(--border); }
+.ruled > li:last-child { padding-bottom: 0; }
+.split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.apart { border-top: 1px solid var(--border); padding-top: 16px; }
+.secret { display: grid; gap: 8px; }
+.num { text-align: right !important; font-variant-numeric: tabular-nums; }
+.count { font-variant-numeric: tabular-nums; }
+
+.people-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.who { display: grid; min-width: 0; overflow-wrap: break-word; }
+.where { display: inline-block; } /* moves to the next line whole */
+.who a { font-weight: 600; color: var(--text-primary); text-decoration: none; justify-self: start; }
+.who a:hover { color: var(--accent); text-decoration: underline; }
+.person-title { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
+.role-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
+.facts dt { color: var(--text-secondary); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.drop {
+  position: relative; display: grid; gap: 4px; place-content: center; justify-items: center; min-height: 148px; padding: 16px; text-align: center; cursor: pointer;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface); transition: border-color var(--dur-fast), background-color var(--dur-fast);
+}
+.drop:hover { border-color: var(--accent); background: var(--accent-soft); }
+.drop:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } /* covers the box, so the browser's own drag and drop works */
+.paste { font-family: var(--font-code); font-size: var(--fs-caption); white-space: pre; overflow-x: auto; }
+.columns { margin: 0; display: grid; }
+.columns > div { display: grid; grid-template-columns: 104px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.columns dt { font-weight: 600; }
+.columns dt .caption { display: block; font-weight: 400; }
+.columns dd { margin: 0; }
+.import-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; position: sticky; top: 0; z-index: 1; }
+.bad { color: var(--danger); font-weight: 600; }
+/* One tbody per person, so a person and what's wrong with them stay together. */
+.table.import-table tbody tr:last-child td { border-bottom: 1px solid var(--border); }
+.table.import-table tbody:last-child tr:last-child td { border-bottom: 0; }
+.table.import-table tbody[data-bad] tr:first-child td { border-bottom: 0; padding-bottom: 4px; }
+.table.import-table tbody tr:hover { background: none; }
+.table.import-table tbody .why td { padding-top: 0; color: var(--danger); }
+.import-table [data-bad] .num { color: var(--danger); font-weight: 600; }
+
+.roles { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
+.role-list { display: grid; gap: 2px; }
+.role-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: var(--radius);
+  color: var(--text-primary); text-decoration: none; transition: background-color var(--dur-fast);
+}
+.role-link:hover { background: var(--subtle-hover); }
+.role-link[aria-current] { background: var(--accent-soft); font-weight: 600; }
+.role-link .num { color: var(--text-secondary); font-weight: 400; font-size: var(--fs-caption); }
+.grants { width: 100%; border-collapse: collapse; }
+.grants th, .grants td { border-top: 1px solid var(--border); padding: 10px 0; }
+.grants thead th { border-top: 0; font-size: var(--fs-caption); font-weight: 600; color: var(--text-secondary); vertical-align: bottom; }
+.grants thead th:first-child, .grants tbody th { text-align: left; }
+.grants .group th { padding-top: 24px; font-weight: 600; color: var(--text-secondary); font-size: var(--fs-caption); }
+.grants .choice { width: 88px; text-align: center; }
+.grants tbody th { font-weight: 400; padding-right: 16px; }
+.grants tbody th strong { display: block; font-weight: 600; }
+.grants input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); vertical-align: middle; }
+.grants label { display: grid; place-items: center; min-height: 32px; cursor: pointer; }
+.grants input:disabled { cursor: default; }
+.save-bar {
+  position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 0 -20px -20px; padding: 12px 20px; background: var(--surface-raised); border-top: 1px solid var(--border-strong);
+  border-radius: 0 0 var(--radius-card) var(--radius-card); animation: pop-in var(--dur-pop) var(--ease-out);
+}
+.levels { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.levels legend { padding: 0 0 4px; color: var(--text-secondary); }
+
+.add-row { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.add-row .field { flex: 1 1 240px; }
+.add-row .seats { flex: 0 0 120px; }
+.add-row .btn { margin-top: 24px; } /* level with the input, under the label's line */
+.setup { max-width: 760px; }
+.switch-row { display: grid; gap: 4px; }
+.switch-row .secondary { padding-left: 48px; }
+
+.settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+
+@media (max-width: 1099px) {
+  .split, .roles, .settings { grid-template-columns: minmax(0, 1fr); }
+  .role-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

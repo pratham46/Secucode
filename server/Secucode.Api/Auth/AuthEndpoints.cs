@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Secucode.Api.Common;
 using Secucode.Api.Data;
@@ -26,25 +27,36 @@ public static class AuthEndpoints
             .Rule(!string.IsNullOrEmpty(req.Password), "password", "Password is required.")
             .ThrowIfInvalid();
 
-        var username = req.Username.Trim();
+        var typed = req.Username.Trim();
+        // The database also finds "ásha" for "asha", so lock the stored spelling: otherwise every accent is a fresh set of tries.
+        var username = await db.Users.Where(u => u.Username == typed).Select(u => u.Username).SingleOrDefaultAsync() ?? typed;
         using var _ = await throttle.AcquireAsync(username);
-        if (throttle.IsLocked(username))
-            throw ApiException.TooManyRequests("Too many failed attempts. Try again in a few minutes.");
-
         var user = await db.Users.SingleOrDefaultAsync(u => u.Username == username);
-        if (user is null || !user.IsActive || !BCrypt.Net.BCrypt.Verify(req.Password, user.PasswordHash))
+        if (!PasswordIsRight(throttle, username, user, req.Password))
         {
-            throttle.Fail(username);
             audit.Record(null, "auth.login_failed", "User", username);
             await db.SaveChangesAsync();
             throw ApiException.Unauthorized("Invalid username or password.");
         }
 
-        throttle.Succeed(username);
         audit.Record(user.Id, "auth.login", "User", user.Id, after: new { req.Client });
         var response = await IssueAsync(db, tokens, time, user, req.Client, replacing: null);
         await db.SaveChangesAsync();
         return response;
+    }
+
+    // Every password check counts towards one lock per username. Hold the username's gate (AcquireAsync) from here until the result is saved.
+    internal static bool PasswordIsRight(LoginThrottle throttle, string username, [NotNullWhen(true)] User? user, string password)
+    {
+        if (throttle.IsLocked(username))
+            throw ApiException.TooManyRequests("Too many failed attempts. Try again in a few minutes.");
+        if (user is null || !user.IsActive || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
+        {
+            throttle.Fail(username);
+            return false;
+        }
+        throttle.Succeed(username);
+        return true;
     }
 
     private static async Task<LoginResponse> RefreshAsync(RefreshRequest req, AppDbContext db, TokenService tokens, TimeProvider time)
@@ -103,7 +115,7 @@ public static class AuthEndpoints
         return new MeResponse(user.ToDto(caller.Today), capabilities);
     }
 
-    private static async Task<LoginResponse> IssueAsync(AppDbContext db, TokenService tokens, TimeProvider time, User user,
+    internal static async Task<LoginResponse> IssueAsync(AppDbContext db, TokenService tokens, TimeProvider time, User user,
         ClientKind client, RefreshToken? replacing)
     {
         var now = time.UtcNow();

@@ -66,6 +66,20 @@ public sealed class AuthTests(ApiFixture api)
         await _world.LoginResponseAsync(u);
     }
 
+    // MySQL finds "ásha" when asked for "asha"; that must not give a guesser a fresh set of tries.
+    [Fact]
+    public async Task Spelling_the_username_with_accents_does_not_get_around_the_lock()
+    {
+        var u = await _world.UserAsync(RoleNames.Faculty, (await _world.SectionAsync()).Department);
+        for (var i = 0; i < 5; i++)
+            await (await Anonymous.PostJsonAsync("/api/auth/login", new LoginRequest(u.Username, "wrong", ClientKind.Web)))
+                .ExpectProblemAsync(HttpStatusCode.Unauthorized);
+
+        var accented = "ú" + u.Username[1..];
+        await (await Anonymous.PostJsonAsync("/api/auth/login", new LoginRequest(accented, World.Password, ClientKind.Web)))
+            .ExpectProblemAsync(HttpStatusCode.TooManyRequests);
+    }
+
     [Fact]
     public async Task Refresh_rotates_and_reusing_an_old_token_revokes_every_session()
     {
