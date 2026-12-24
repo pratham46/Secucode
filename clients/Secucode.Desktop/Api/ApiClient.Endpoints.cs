@@ -72,6 +72,10 @@ public sealed partial class ApiClient
     public Task<AttemptDto> SubmitAsync(int attemptId, SubmitRequest request, CancellationToken ct = default) =>
         SendAsync<AttemptDto>(HttpMethod.Post, $"api/attempts/{attemptId}/submit", request, ct);
 
+    // Runs the code against the question's sample tests; nothing is saved.
+    public Task<List<TestResultDto>> RunSamplesAsync(int attemptId, RunSamplesRequest request, CancellationToken ct = default) =>
+        SendAsync<List<TestResultDto>>(HttpMethod.Post, $"api/attempts/{attemptId}/run-samples", request, ct);
+
     // ---- other ----
     public Task<RunResult> RunAsync(RunRequest request, CancellationToken ct = default) =>
         SendAsync<RunResult>(HttpMethod.Post, "api/run", request, ct);
