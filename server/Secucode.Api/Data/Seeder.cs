@@ -77,7 +77,8 @@ public static class Seeder
         return true;
     }
 
-    public static async Task SeedDemoAsync(this IServiceProvider services)
+    // wholeCollege adds a term of exams and results on top (DemoCollege).
+    public static async Task SeedDemoAsync(this IServiceProvider services, bool wholeCollege = false)
     {
         var adminPassword = services.GetRequiredService<IConfiguration>()["Seed:AdminPassword"];
         if (string.IsNullOrEmpty(adminPassword))
@@ -91,7 +92,14 @@ public static class Seeder
             adminPassword = "Admin@123";
         }
         using var scope = services.CreateScope();
-        var created = await SeedDemoAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), scope.ServiceProvider.GetRequiredService<TimeProvider>(), adminPassword);
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var time = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+        // All or nothing: half a demo college would block the next try, because users exist.
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var created = await SeedDemoAsync(db, time, adminPassword);
+        if (created && wholeCollege)
+            await DemoCollege.AddAsync(db, time);
+        await tx.CommitAsync();
         Console.WriteLine(created
             ? "Demo data created. Demo logins: superadmin (Seed:AdminPassword, default Admin@123 outside Production), hod.cse / Hod@123, faculty.cse / Faculty@123, student1 / Student@123 (PIN 1234). Change the demo passwords outside development."
             : "The database already has users, so demo data was not added.");

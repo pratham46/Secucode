@@ -28,7 +28,7 @@ do {
     try { $ok = (Invoke-WebRequest http://localhost:8080/ -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200 } catch { $ok = $false }
 } until ($ok)
 
-docker compose exec api dotnet Secucode.Api.dll seed   # no-op once users exist
+docker compose exec api dotnet Secucode.Api.dll seed demo   # no-op once users exist
 
 Start-Process http://localhost:8080/
 # ponytail: Debug build, so focus-loss checks are off while testing; use -c Release to test them

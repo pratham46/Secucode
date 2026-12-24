@@ -9,7 +9,7 @@ app.UseSecucodeApi();
 await app.Services.InitializeDatabaseAsync();
 if (args.Contains("seed"))
 {
-    await app.Services.SeedDemoAsync();
+    await app.Services.SeedDemoAsync(wholeCollege: args.Contains("demo"));
     return;
 }
 app.Run();
