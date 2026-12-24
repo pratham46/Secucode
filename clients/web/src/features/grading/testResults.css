@@ -5,7 +5,7 @@
 .test-row .badge { justify-self: start; }
 summary.test-row { cursor: pointer; }
 .test-name { font-weight: 600; }
-.test-time { font-variant-numeric: tabular-nums; }
+.test-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .test-texts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 0; padding: 4px 12px 12px; }
 .test-texts dt { font-size: var(--fs-caption); color: var(--text-secondary); }
 .test-texts dd { margin: 0; }

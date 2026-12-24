@@ -2,7 +2,7 @@
 .publish-state { padding-left: 12px; border-left: 3px solid var(--border-strong); color: var(--text-secondary); }
 .publish-state strong { color: var(--text-primary); }
 .publish-state[data-published] { border-left-color: var(--success); }
-.results-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.stats.results-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 .marksheet-tools { display: flex; align-items: end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
 .marksheet-tools .field { width: 240px; }
@@ -22,10 +22,11 @@
 .proportions { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; }
 .proportions span { flex-basis: 0; background: var(--group); transition: flex-grow var(--dur-page) var(--ease-out); }
 
-.marksheet .num { text-align: right; font-variant-numeric: tabular-nums; }
+.marksheet .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.marksheet td:last-child { white-space: nowrap; }
 .marksheet td small { display: block; }
 .marksheet td { height: 56px; padding-block: 6px; }
-.sort { display: inline-flex; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.sort { display: inline-flex; gap: 4px; vertical-align: top; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .sort:hover { color: var(--text-primary); }
 .sort span { width: 1em; }
 .num .sort { flex-direction: row-reverse; }
@@ -58,13 +59,17 @@
 .pair-percent { font-size: var(--fs-subtitle); font-variant-numeric: tabular-nums; }
 .pair-question { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pair-code { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; background: var(--surface-sunken); animation: pop-in var(--dur-pop) var(--ease-out); }
-.program { display: grid; gap: 8px; align-content: start; padding: 12px; }
+.card.program { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; padding: 12px; }
 .program header { display: flex; align-items: baseline; gap: 8px; }
 .program header a { margin-left: auto; }
 .program-code { height: 420px; }
 
+/* The number says it; the bar only fits next to it on wide screens. */
+@media (max-width: 1099px) {
+  .score { grid-template-columns: auto; }
+  .score i { display: none; }
+}
 @media (max-width: 899px) {
-  .results-stats { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
   .pair { grid-template-columns: 4em 1fr auto; }
   .pair-question { display: none; }
 }

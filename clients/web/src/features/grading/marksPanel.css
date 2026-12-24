@@ -5,4 +5,4 @@
 .marks-total .badge { align-self: center; margin-left: 6px; }
 .marks-form .field:first-child { max-width: 200px; }
 .marks-comment { white-space: pre-wrap; }
-@media (max-width: 899px) { .marks-panel { grid-template-columns: 1fr; } }
+@media (max-width: 1099px) { .marks-panel { grid-template-columns: 1fr; } }

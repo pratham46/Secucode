@@ -108,6 +108,7 @@ test('a student checks the sample tests without leaving the exam', async ({ page
   expect(await page.evaluate(() => { const v = document.querySelector('video')!; return !v.paused && v.srcObject !== null; })).toBe(true);
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForTimeout(250);
     await page.screenshot({ path: `test-results/screens/grading-exam-${scheme}.png` });
   }
 
@@ -183,6 +184,7 @@ test('staff check the marks, compare similar code and publish', async ({ page })
   await page.getByLabel('Comment for the student').fill('Works, but this is very close to another submission. Please see me.');
   await page.getByRole('button', { name: 'Save marks' }).click();
   await expect(page.getByText('Given by Prof. Rahul Patil. The tests gave 20.')).toBeVisible();
+  await expect(page.getByText('Saved.')).toBeVisible();
   await expect(page.getByText('Pass · 62.5%')).toBeVisible();
   await shot(page, 'attempt');
   await page.getByRole('button', { name: 'Run the tests again' }).click();

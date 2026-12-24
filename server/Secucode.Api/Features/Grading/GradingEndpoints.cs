@@ -89,6 +89,8 @@ public static class GradingEndpoints
     private static async Task QueueAsync(AppDbContext db, List<int> attemptIds, Action audit)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
+        foreach (var id in attemptIds) // a grading that is just being written goes first and is then cleared, so it can't undo this
+            await Grades.LockAttemptAsync(db, id);
         await Grades.ClearAutoAsync(db, attemptIds);
         audit();
         await db.SaveChangesAsync();

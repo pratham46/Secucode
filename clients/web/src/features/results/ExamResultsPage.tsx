@@ -47,9 +47,10 @@ export function ExamResultsPage() {
     },
   });
 
-  const error = exam.error ?? results.error;
-  if (error) return <ErrorBar error={error} onRetry={() => { void exam.refetch(); void results.refetch(); }} />;
-  if (!exam.data || !results.data) return <Spinner size={28} />;
+  if (!exam.data || !results.data) { // a failed refresh later on keeps what is already on screen
+    const error = exam.error ?? results.error;
+    return error ? <ErrorBar error={error} onRetry={() => { void exam.refetch(); void results.refetch(); }} /> : <Spinner size={28} />;
+  }
   const [e, r] = [exam.data, results.data];
   const over = Date.parse(r.endsAt) <= Date.now();
   const waiting = [
@@ -102,12 +103,14 @@ export function ExamResultsPage() {
           <h1 className="title">{r.title}</h1>
           <p className="secondary">{['Results', masters && scopeLabel(masters, e), formatWindow(e.startsAt, e.endsAt)].filter(Boolean).join(' · ')}</p>
         </div>
-        <Button onClick={() => navigate('/exams')}>Back to exams</Button>
-        <Button onClick={download} disabled={r.rows.length === 0}>Download CSV</Button>
-        {session.canOnExam('GradeAttempts', e) && r.appeared > r.inProgress && <Button onClick={() => setAsking('regrade')}>Mark again</Button>}
-        {session.canOnExam('PublishResults', e) && (r.publishedAt
-          ? <Button onClick={() => setAsking('unpublish')}>Unpublish</Button>
-          : <Button variant="primary" disabled={r.appeared === 0 || waiting !== ''} aria-describedby="publish-state" onClick={() => setAsking('publish')}>Publish results</Button>)}
+        <div className="row">
+          <Button onClick={() => navigate('/exams')}>Back to exams</Button>
+          <Button onClick={download} disabled={r.rows.length === 0}>Download CSV</Button>
+          {session.canOnExam('GradeAttempts', e) && r.appeared > r.inProgress && <Button onClick={() => setAsking('regrade')}>Mark again</Button>}
+          {session.canOnExam('PublishResults', e) && (r.publishedAt
+            ? <Button onClick={() => setAsking('unpublish')}>Unpublish</Button>
+            : <Button variant="primary" disabled={r.appeared === 0 || waiting !== ''} aria-describedby="publish-state" onClick={() => setAsking('publish')}>Publish results</Button>)}
+        </div>
       </div>
       {act.isError && <ErrorBar error={act.error} />}
 

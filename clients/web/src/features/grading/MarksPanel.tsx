@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/client';
 import type { AttemptDto, ExamDto, GradeDto } from '../../api/types';
@@ -6,6 +6,8 @@ import { useAuth, useSession } from '../../auth/AuthContext';
 import { Badge, Button, Card, ErrorBar, Spinner, TextArea, TextField } from '../../ui';
 import { TestResults } from './TestResults';
 import './marksPanel.css';
+
+interface GradeInput { marks: number | null; comment: string | null }
 
 const isClosed = (a: AttemptDto) => a.status === 'Submitted' || a.status === 'AutoSubmitted';
 
@@ -19,6 +21,7 @@ export function MarksPanel({ attempt, grade, exam }: { attempt: AttemptDto; grad
   const canGrade = useSession().canOnExam('GradeAttempts', exam) && isClosed(attempt);
   const refresh = () => Promise.all([['attempt'], ['attempts'], ['results']].map(queryKey => queryClient.invalidateQueries({ queryKey })));
   const regrade = useMutation({ mutationFn: () => api.post(`/api/attempts/${attempt.id}/regrade`), onSuccess: refresh });
+  const save = useMutation({ mutationFn: (g: GradeInput) => api.put<GradeDto>(`/api/attempts/${attempt.id}/grade`, g), onSuccess: refresh });
 
   if (!isClosed(attempt))
     return (
@@ -51,7 +54,7 @@ export function MarksPanel({ attempt, grade, exam }: { attempt: AttemptDto; grad
             </p>
           )}
           {canGrade
-            ? <MarksForm key={`${grade?.manualMarks}|${grade?.comment}`} attemptId={attempt.id} grade={grade} onSaved={refresh} />
+            ? <MarksForm key={`${grade?.manualMarks}|${grade?.comment}`} grade={grade} save={save} />
             : grade?.comment && <p className="marks-comment">{grade.comment}</p>}
         </div>
         <div>
@@ -64,14 +67,10 @@ export function MarksPanel({ attempt, grade, exam }: { attempt: AttemptDto; grad
   );
 }
 
-function MarksForm({ attemptId, grade, onSaved }: { attemptId: number; grade: GradeDto | null; onSaved(): Promise<unknown> }) {
-  const { api } = useAuth();
+// Remounted (by its key) when the saved marks change, so it never overwrites what someone else gave with an old value.
+function MarksForm({ grade, save }: { grade: GradeDto | null; save: UseMutationResult<GradeDto, Error, GradeInput> }) {
   const [marks, setMarks] = useState(grade?.manualMarks?.toString() ?? '');
   const [comment, setComment] = useState(grade?.comment ?? '');
-  const save = useMutation({
-    mutationFn: (g: { marks: number | null; comment: string | null }) => api.put<GradeDto>(`/api/attempts/${attemptId}/grade`, g),
-    onSuccess: onSaved,
-  });
   const changed = marks !== (grade?.manualMarks?.toString() ?? '') || comment !== (grade?.comment ?? '');
   const errors = save.error instanceof ApiError ? save.error.errors : undefined;
   function submit(e: FormEvent) {

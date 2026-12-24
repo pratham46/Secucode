@@ -43,7 +43,7 @@ export function Marksheet({ rows, examOver, passPercent }: { rows: ResultRowDto[
         <TextField label="Search" type="search" placeholder="Name or username" value={search} onChange={e => setSearch(e.target.value)} />
       </div>
       <div className="proportions" aria-hidden="true">
-        {groups.slice(1).map(g => <span key={g.key} data-group={g.key} style={{ flexGrow: size(g.key) }} />)}
+        {groups.slice(1).filter(g => size(g.key) > 0).map(g => <span key={g.key} data-group={g.key} style={{ flexGrow: size(g.key) }} />)}
       </div>
       {shown.length === 0 ? (
         <div className="empty">

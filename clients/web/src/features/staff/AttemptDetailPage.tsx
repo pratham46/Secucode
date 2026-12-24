@@ -20,8 +20,8 @@ export function AttemptDetailPage() {
   const examId = detail.data?.attempt.examId;
   const exam = useQuery({ queryKey: ['exam', String(examId)], queryFn: () => api.get<ExamDto>(`/api/exams/${examId}`), enabled: examId !== undefined });
 
-  if (detail.isPending) return <Spinner size={28} />;
-  if (detail.isError) return <ErrorBar error={detail.error} onRetry={() => detail.refetch()} />;
+  // A failed refresh keeps the page, and with it a comment being typed.
+  if (!detail.data) return detail.isError ? <ErrorBar error={detail.error} onRetry={() => detail.refetch()} /> : <Spinner size={28} />;
   const { attempt, studentName, events, evidence, grade } = detail.data;
   const language = isLanguage(attempt.language) ? attempt.language : 'Python';
 
