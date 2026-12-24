@@ -21,14 +21,14 @@ export function BankFilters({ params, masters, onFilter }: { params: URLSearchPa
     <div className="bank-filters" role="search">
       <SearchBox value={params.get('search') ?? ''} onChange={v => onFilter('search', v)} />
       <Select label="Subject" value={params.get('subjectId') ?? ''} onChange={e => onFilter('subjectId', e.target.value)}>
-        <option value="">All subjects</option>{options(masters.subjects)}
+        <option value="">All</option>{options(masters.subjects)}
       </Select>
       <Select label="Difficulty" value={params.get('difficulty') ?? ''} onChange={e => onFilter('difficulty', e.target.value)}>
-        <option value="">Any</option>{DIFFICULTIES.map(d => <option key={d}>{d}</option>)}
+        <option value="">All</option>{DIFFICULTIES.map(d => <option key={d}>{d}</option>)}
       </Select>
       {departments.length > 1 && (
         <Select label="Department" value={params.get('branchId') ?? ''} onChange={e => onFilter('branchId', e.target.value)}>
-          <option value="">All departments</option>{options(departments)}
+          <option value="">All</option>{options(departments)}
         </Select>
       )}
     </div>
