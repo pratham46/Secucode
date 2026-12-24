@@ -21,6 +21,11 @@ describe('ui', () => {
     expect(screen.getByRole('alert').textContent).toContain('Not yours.');
   });
 
+  it('says which fields the server refused', () => {
+    render(<ErrorBar error={new ApiError(400, 'Validation failed', 'One or more fields are invalid.', { roomId: ["That room doesn't exist."] })} />);
+    expect(screen.getByRole('alert').textContent).toBe("Validation failed That room doesn't exist.");
+  });
+
   it('shows unexpected errors with a generic title', () => {
     render(<ErrorBar error={new Error('boom')} />);
     expect(screen.getByRole('alert').textContent).toContain('Something went wrong');

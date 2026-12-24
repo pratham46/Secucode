@@ -79,7 +79,7 @@ export function ExamEditorPage() {
       </div>
       {saveError !== null && <ErrorBar error={saveError} />}
 
-      <ScheduleFields form={form} errors={errors} masters={masters.data} update={update} />
+      <ScheduleFields examId={editing ? Number(id) : null} form={form} errors={errors} masters={masters.data} update={update} />
 
       <Card className="stack">
         <h2 className="subtitle">Settings</h2>
