@@ -1,0 +1,29 @@
+.live-title { flex: 1; min-width: 260px; }
+.live-title p { margin: 0; font-variant-numeric: tabular-nums; }
+.live-state { color: var(--warning); }
+.live-state[data-live="true"] { color: var(--success); }
+
+/* One seat per student, like the plan of an exam hall. Calm seats stay quiet; only the ones to look at get colour. */
+.seats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.seat {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; height: 100%; box-sizing: border-box; padding: 12px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); color: var(--text-primary); text-decoration: none;
+  transition: background-color var(--dur-page), border-color var(--dur-page);
+}
+.seat:hover { border-color: var(--border-strong); }
+.seat[data-attention="watch"] { background: var(--warning-soft); border-color: var(--warning); }
+.seat[data-attention="urgent"] { background: var(--danger-soft); border-color: var(--danger); }
+.seat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat-time { font-variant-numeric: tabular-nums; }
+.seat-time[data-low="true"] { color: var(--danger); font-weight: 600; }
+.seat-note { font-size: var(--fs-caption); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strikes { display: inline-flex; gap: 3px; align-self: center; justify-self: end; }
+.strikes i { width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1px solid var(--border-strong); }
+.strikes i[data-on="true"] { background: var(--danger); border-color: var(--danger); }
+
+.done-list { list-style: none; margin: 0; padding: 0; columns: 2 380px; column-gap: 32px; }
+.done-list li {
+  display: grid; grid-template-columns: 1fr auto 7em; gap: 12px; align-items: center; min-height: 36px; break-inside: avoid;
+  border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums;
+}
+.done-list .secondary { text-align: right; }

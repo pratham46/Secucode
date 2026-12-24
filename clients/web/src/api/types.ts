@@ -105,4 +105,10 @@ export interface NotificationDto {
   id: number; kind: NotificationKind; title: string; body: string; link: string | null; createdAt: string; readAt: string | null;
 }
 
+export interface AuditEntryDto {
+  id: number; actorUserId: number | null; actorName: string | null; action: string; entityType: string; entityId: string;
+  examId: number | null; branchId: number | null; reason: string | null; beforeJson: string | null; afterJson: string | null;
+  client: string | null; ip: string | null; occurredAt: string; entityName: string | null; examTitle: string | null;
+}
+
 export interface ProblemDetails { status?: number; title?: string; detail?: string | null; errors?: Record<string, string[]> }

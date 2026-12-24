@@ -23,6 +23,6 @@ export function useMasters(): { data: Masters | null; error: unknown; refetch():
 
 export const nameOf = (list: MasterDto[], id: number | null) => (id === null ? '' : (list.find(m => m.id === id)?.name ?? ''));
 
-// "Computer Engineering · TE · A1"
+// "Computer Engineering, TE, A1"
 export const scopeLabel = (m: Masters, s: { branchId: number | null; classId: number | null; batchId: number | null }) =>
-  [nameOf(m.branches, s.branchId), nameOf(m.classes, s.classId), nameOf(m.batches, s.batchId)].filter(Boolean).join(' · ') || 'Whole college';
+  [nameOf(m.branches, s.branchId), nameOf(m.classes, s.classId), nameOf(m.batches, s.batchId)].filter(Boolean).join(', ') || 'Whole college';
