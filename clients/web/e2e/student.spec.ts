@@ -33,8 +33,8 @@ test('a student takes a web exam and staff see the code and evidence', async ({ 
   await staff.getByRole('row').filter({ hasText: title }).getByRole('button', { name: 'Attempts' }).click();
   await staff.getByRole('link', { name: 'Neha Sharma' }).click();
   await expect(staff.getByLabel('Submitted code')).toContainText('hello web');
-  await expect(staff.getByRole('img', { name: /^ReferenceFace/ })).toBeVisible();
   await expect(staff.getByRole('img', { name: /^Face at the start/ })).toBeVisible();
+  await expect(staff.getByRole('img', { name: /^Webcam picture/ })).toBeVisible();
 });
 
 test('reloading mid-exam keeps the code and resumes', async ({ page }) => {
