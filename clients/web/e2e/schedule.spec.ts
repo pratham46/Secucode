@@ -96,7 +96,7 @@ test('staff see the week, find a clash and move the exam', async ({ page }) => {
   await move.getByLabel('Reason').fill('Lab 2 is being rewired');
   await move.getByRole('button', { name: 'Reschedule', exact: true }).click();
 
-  await expect(page.getByRole('status').filter({ hasText: 'moved' })).toContainText('students have been notified');
+  await expect(page.getByRole('status').filter({ hasText: 'is now' })).toContainText('students have been notified');
   await expect(page).toHaveURL(new RegExp(`date=${isoDay(at(8, 0))}`)); // the calendar follows the exam
   await expect(block(page, 'Operating Systems Lab Test')).toBeVisible();
 });

@@ -42,7 +42,7 @@ export function SchedulePage() {
   const masters = useMasters();
   const staff = useStaffOptions();
   const [narrow] = useState(() => window.matchMedia?.('(max-width: 1099px)').matches ?? false); // a week needs about 730px beside the menu
-  const [moved, setMoved] = useState<ScheduleExam | null>(null);
+  const [moved, setMoved] = useState<{ exam: ScheduleExam; told: boolean } | null>(null);
 
   const set = (changes: Record<string, string | null>) => {
     setMoved(null);
@@ -112,8 +112,8 @@ export function SchedulePage() {
         {filtered && <Button variant="subtle" onClick={clearFilters}>Clear filters</Button>}
       </div>
 
-      {moved && <InfoBar kind="success" title={`“${moved.title}” moved.`}>
-        It is now {formatWhen(moved)}{moved.roomName && ` in ${moved.roomName}`}.{moved.isActive && ' Its students have been notified.'}
+      {moved && <InfoBar kind="success" title={`“${moved.exam.title}” is now ${formatWhen(moved.exam)}${moved.exam.roomName ? ` in ${moved.exam.roomName}` : ''}.`}>
+        {moved.told && 'Its students have been notified.'}
       </InfoBar>}
 
       <div className="schedule-body" data-loading={loading}>
@@ -132,7 +132,11 @@ export function SchedulePage() {
       </div>
 
       <ExamDialogs exam={selected} now={now} masters={lists} onClose={() => set({ exam: null })}
-        onMoved={e => { set({ exam: null, date: dayKey(new Date(e.startsAt)) }); setMoved(e); }} />
+        onMoved={e => {
+          set({ exam: null, date: dayKey(new Date(e.startsAt)) });
+          // Same rule as the API: students hear about a new time or room, not a new invigilator, and never about an inactive exam.
+          setMoved({ exam: e, told: e.isActive && !!selected && (e.startsAt !== selected.startsAt || e.endsAt !== selected.endsAt || e.roomId !== selected.roomId) });
+        }} />
     </>
   );
 }
