@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Secucode.Api.Auth;
 using Secucode.Api.Data;
+using Secucode.Api.Features.Grading;
 using Secucode.Contracts;
 
 namespace Secucode.Api.Features.Students;
@@ -27,7 +28,7 @@ public static class StudentEndpoints
                 var marks = r.Published ? r.Manual ?? r.Auto : null;
                 var max = r.Published ? r.Max : null;
                 return new StudentResultDto(r.Id, r.ExamId, r.Title, r.Subject, r.SubmittedAt ?? r.StartedAt, r.Published, marks, max, r.PassPercent,
-                    marks is { } m && max is > 0 ? m * 100 >= r.PassPercent * max : null);
+                    Grades.Passed(marks, max, r.PassPercent));
             })
             .OrderByDescending(r => r.TakenAt).ToList();
     }

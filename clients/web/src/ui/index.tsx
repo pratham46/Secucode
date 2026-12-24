@@ -155,7 +155,7 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
   return (
     <nav className="row pager" aria-label="Pages">
       <Button disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
-      <span className="secondary">Page {page} of {pages} · {total} in total</span>
+      <span className="secondary">Page {page} of {pages}, {total} in total</span>
       <Button disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</Button>
     </nav>
   );

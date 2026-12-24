@@ -27,3 +27,6 @@
   border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums;
 }
 .done-list .secondary { text-align: right; }
+
+.missing { list-style: none; margin: 0; padding: 0; columns: 4 200px; column-gap: 32px; color: var(--text-secondary); }
+.missing li { min-height: 28px; break-inside: avoid; }

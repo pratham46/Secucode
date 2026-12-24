@@ -45,7 +45,7 @@ export function BankPicker({ open, inExam, onAdd, onClose }: {
                       </span>
                       <span className="bank-pick-facts secondary caption" id={`pick-${q.id}`}>
                         <DifficultyMark value={q.difficulty} />
-                        <span>{count(q.marks, 'mark')} · {q.testCases.length === 0 ? 'no tests' : count(q.testCases.length, 'test')}</span>
+                        <span>{count(q.marks, 'mark')}, {q.testCases.length === 0 ? 'no tests' : count(q.testCases.length, 'test')}</span>
                         <span>{nameOf(masters.data!.subjects, q.subjectId)}</span>
                       </span>
                     </label>

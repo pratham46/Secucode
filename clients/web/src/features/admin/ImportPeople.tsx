@@ -173,7 +173,7 @@ function Preview({ file, send, onBack }: { file: PeopleFile & { name: string }; 
 }
 
 function PreviewRow({ row: { line, cells, problem }, problems }: { row: PersonRow; problems: string[] }) {
-  const place = [cells.department, cells.year, cells.batch].map(c => c.trim()).filter(Boolean).join(' · ');
+  const place = [cells.department, cells.year, cells.batch].map(c => c.trim()).filter(Boolean).join(', ');
   // The password and PIN are only ever named, never shown.
   const secrets = [cells.password && 'Password', cells.pin.trim() && 'PIN'].filter(Boolean).join(' and ');
   return (

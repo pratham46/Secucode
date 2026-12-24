@@ -1,6 +1,6 @@
 import type { ScheduleExam } from './types';
 
-export const audienceOf = (e: ScheduleExam) => [e.branchName, e.className, e.batchName].filter(Boolean).join(' · ');
+export const audienceOf = (e: ScheduleExam) => [e.branchName, e.className, e.batchName].filter(Boolean).join(', ');
 
 export function stateOf(e: ScheduleExam, now: Date): 'inactive' | 'live' | 'past' | 'next' {
   if (!e.isActive) return 'inactive';

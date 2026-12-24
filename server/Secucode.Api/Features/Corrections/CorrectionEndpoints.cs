@@ -5,6 +5,7 @@ using Secucode.Api.Data;
 using Secucode.Api.Data.Entities;
 using Secucode.Api.Features.Attempts;
 using Secucode.Api.Features.Exams;
+using Secucode.Api.Features.Grading;
 using Secucode.Api.Features.Live;
 using Secucode.Api.Features.Notifications;
 using Secucode.Contracts;
@@ -68,7 +69,10 @@ public static class CorrectionEndpoints
         a.SubmitReason = null;
         audit.Record(caller.UserId, "attempt.reopen", "Attempt", a.Id, before, Snapshot(a), req.Reason.Trim(), a.ExamId, a.Exam.BranchId);
         notifier.Add([a.StudentId], NotificationKind.AttemptReopened, $"{a.Exam.Title} is open for you again", $"You have {Minutes(req.ExtraMinutes)} to finish.", "/exams");
+        await using var tx = await db.Database.BeginTransactionAsync();
         await db.SaveChangesAsync();
+        await Grades.ClearAutoAsync(db, [a.Id]); // those marks were for the code as it was
+        await tx.CommitAsync();
         await live.AttemptReopenedAsync(a);
         await notifier.PushAsync();
         return a.ToDto(now);

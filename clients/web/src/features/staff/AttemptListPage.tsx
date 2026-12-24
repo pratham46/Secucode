@@ -25,7 +25,7 @@ export function AttemptListPage() {
   return (
     <>
       <div className="page-header">
-        <h1 className="title">{exam.data ? `Attempts · ${exam.data.title}` : 'Attempts'}</h1>
+        <h1 className="title">{exam.data ? `Attempts: ${exam.data.title}` : 'Attempts'}</h1>
         <Button onClick={() => attempts.refetch()}>Refresh</Button>
         <Button onClick={() => navigate('/exams')}>Back to exams</Button>
       </div>

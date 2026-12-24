@@ -21,7 +21,7 @@ export function ListView({ exams, now, onSelect }: { exams: ScheduleExam[]; now:
                 <li key={e.id}>
                   <button type="button" className="agenda-row" data-state={state} onClick={() => onSelect(e)}>
                     <span className="agenda-time">{formatTimes(e)}{dayKey(ends) !== dayKey(day) && <small className="secondary">ends {endDay.format(ends)}</small>}</span>
-                    <span className="agenda-exam"><strong>{e.title}</strong><small className="secondary">{audienceOf(e)}{e.subjectName && ` · ${e.subjectName}`}</small></span>
+                    <span className="agenda-exam"><strong>{e.title}</strong><small className="secondary">{audienceOf(e)}{e.subjectName && `, ${e.subjectName}`}</small></span>
                     <span className={e.roomName ? '' : 'secondary'}>{e.roomName ?? 'No room'}</span>
                     <span className={e.invigilatorName ? '' : 'secondary'}>{e.invigilatorName ?? 'No invigilator'}</span>
                     <span className="agenda-flags">

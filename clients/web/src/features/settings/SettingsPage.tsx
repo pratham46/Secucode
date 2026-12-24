@@ -37,7 +37,7 @@ export function SettingsPage() {
         <div className="stack">
           <Card className="stack">
             <h2 className="subtitle">Account</h2>
-            <p>{session.user.fullName} <span className="secondary">({session.user.username}{session.roleNames && ` · ${session.roleNames}`})</span></p>
+            <p>{session.user.fullName} <span className="secondary">({session.user.username}{session.roleNames && `, ${session.roleNames}`})</span></p>
             <div><Button onClick={signOut} busy={busy}>Sign out</Button></div>
           </Card>
           <Card className="stack">

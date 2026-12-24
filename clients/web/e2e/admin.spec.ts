@@ -36,7 +36,7 @@ test('an admin imports a batch, then manages one of them', async ({ page, browse
   await page.getByLabel('Search').fill(tag);
   await expect(page.getByText('3 people', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Kulkarni, Asha 1' }).click();
-  await expect(page.getByText('Computer Engineering · TE · A1')).toBeVisible();
+  await expect(page.getByText('Computer Engineering, TE, A1')).toBeVisible();
   await page.getByLabel('Full name').fill('Asha Kulkarni');
   await page.getByRole('button', { name: 'Save details' }).click();
   await expect(page.getByRole('heading', { name: 'Asha Kulkarni' })).toBeVisible();

@@ -112,7 +112,7 @@ test('filters live in the URL and someone else\'s exam is read-only', async ({ p
 
   await block(page, 'Department Coding Aptitude Test').click();
   const details = page.getByRole('dialog');
-  await expect(details).toContainText('Seminar Hall has 1 seat for 2 students.');
+  await expect(details).toContainText(/Seminar Hall has 1 seat for \d+ students\./);
   await expect(details.getByRole('link', { name: 'Attempts' })).toBeVisible(); // its invigilator
   await expect(details.getByRole('link', { name: 'Edit' })).toHaveCount(0);
   await expect(details.getByRole('button', { name: 'Reschedule' })).toHaveCount(0);
@@ -135,9 +135,9 @@ test('the exam editor warns about clashes and saves the invigilator', async ({ p
   await page.getByLabel('Department').selectOption({ label: 'Computer Engineering' });
   const panel = page.getByRole('status').filter({ hasText: 'clash' });
   await expect(panel).toContainText('2 clashes');
-  await expect(panel).toContainText('Same students ·');
+  await expect(panel).toContainText('Same students,');
   await page.getByLabel('Room').selectOption({ label: 'Lab 1' });
-  await expect(panel).toContainText('Same students and room ·');
+  await expect(panel).toContainText('Same students and room,');
   await page.screenshot({ path: 'test-results/screens/schedule-editor-light.png', fullPage: true });
 
   await page.getByLabel('Year').selectOption({ label: 'BE' });

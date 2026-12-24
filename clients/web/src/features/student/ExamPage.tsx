@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { connectLive } from '../../api/live';
-import { LANGUAGES, type AttemptDetailDto, type AttemptDto, type Language, type RunResult } from '../../api/types';
+import { LANGUAGES, type AttemptDetailDto, type AttemptDto, type Language, type RunResult, type TestCaseDto, type TestResultDto } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { apiSender, AttemptQueue, type QueueItem } from '../../proctoring/attemptQueue';
 import { captureJpeg } from '../../proctoring/faceMonitor';
@@ -13,6 +13,7 @@ import { clockOffset, formatRemaining, remainingMs, submitWindowOver } from '../
 import { Button, Card, ErrorBar, InfoBar, Select, Spinner } from '../../ui';
 import { CodeEditor } from '../../ui/CodeEditor';
 import { Dialog } from '../../ui/Dialog';
+import { TestResults } from '../grading/TestResults';
 import { SignInDialog } from '../login/SignInDialog';
 import { useProctoring } from './useProctoring';
 import './exam.css';
@@ -24,7 +25,7 @@ type Phase =
   | { kind: 'submitting' }
   | { kind: 'done'; title: string; message: string };
 
-type RunState = { busy: boolean; result?: RunResult; error?: unknown };
+type RunState = { busy?: 'code' | 'samples'; result?: RunResult; tests?: TestResultDto[]; error?: unknown };
 
 const CLOSED = 'This exam is closed.';
 const closedMessage = (a: AttemptDto) =>
@@ -54,13 +55,14 @@ export function ExamPage() {
 
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [question, setQuestion] = useState('');
+  const [samples, setSamples] = useState<TestCaseDto[]>([]);
   const [code, setCode] = useState('');
   const [language, setLanguage] = useState<Language>('Python');
   const [deadline, setDeadline] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
   const [now, setNow] = useState(Date.now());
   const [offline, setOffline] = useState(false);
-  const [run, setRun] = useState<RunState>({ busy: false });
+  const [run, setRun] = useState<RunState>({});
   const [confirming, setConfirming] = useState(false);
 
   const end = useCallback((heading: string, message: string) => {
@@ -77,7 +79,8 @@ export function ExamPage() {
   }, [attemptId, end]);
 
   const fetchAttempt = useCallback(async () => {
-    const { attempt } = await api.get<AttemptDetailDto>(`/api/attempts/${attemptId}`);
+    const { attempt, samples } = await api.get<AttemptDetailDto>(`/api/attempts/${attemptId}`);
+    setSamples(samples ?? []);
     setOffset(clockOffset(attempt.serverTime));
     setDeadline(attempt.deadlineAt);
     return attempt;
@@ -217,12 +220,21 @@ export function ExamPage() {
     void v.play().catch(() => {});
   }, [running]);
 
+  // Runs only read the code on screen: nothing is saved or queued, and focus and fullscreen stay as they are.
   async function runCode() {
-    setRun({ busy: true });
+    setRun({ busy: 'code' });
     try {
-      setRun({ busy: false, result: await api.post<RunResult>('/api/run', { language, code, stdin: null }) });
+      setRun({ result: await api.post<RunResult>('/api/run', { language, code, stdin: null }) });
     } catch (e) {
-      setRun({ busy: false, error: e });
+      setRun({ error: e });
+    }
+  }
+  async function runSamples() {
+    setRun({ busy: 'samples' });
+    try {
+      setRun({ tests: await api.post<TestResultDto[]>(`/api/attempts/${attemptId}/run-samples`, { language, code }) });
+    } catch (e) {
+      setRun({ error: e });
     }
   }
 
@@ -265,7 +277,7 @@ export function ExamPage() {
     <div className="exam">
       <header className="exam-bar">
         <strong className="exam-title">{title}</strong>
-        <span className="strikes">Left exam: {strikes.trips} of {MAX_STRIKES} · Face checks failed: {strikes.faceRun} of {MAX_STRIKES}</span>
+        <span className="strikes">Left exam: {strikes.trips} of {MAX_STRIKES}, Face checks failed: {strikes.faceRun} of {MAX_STRIKES}</span>
         <span className={`timer${remaining !== null && remaining < 5 * 60_000 ? ' low' : ''}`} role="timer" aria-label="Time left">
           {remaining === null ? '--:--' : formatRemaining(remaining)}
         </span>
@@ -274,8 +286,11 @@ export function ExamPage() {
       {offline && <InfoBar kind="warning" title="Offline.">Your work is kept in this tab and will be sent when the connection returns.</InfoBar>}
       <div className="exam-body">
         <aside className="exam-question" onCopy={block} onCut={block} onContextMenu={block}>
-          <h2 className="subtitle">Question</h2>
-          <p className="question-text">{question}</p>
+          <div className="exam-question-body" tabIndex={0} role="region" aria-label="Question">
+            <h2 className="subtitle">Question</h2>
+            <p className="question-text">{question}</p>
+            {samples.length > 0 && <Samples samples={samples} />}
+          </div>
           <video ref={video} className="self-view" muted playsInline aria-label="Your webcam" />
         </aside>
         <section className="exam-work">
@@ -283,10 +298,13 @@ export function ExamPage() {
             <Select label="Language" value={language} onChange={e => onLanguage(e.target.value as Language)}>
               {LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}
             </Select>
-            <Button onClick={runCode} busy={run.busy}>Run</Button>
+            <div className="row">
+              <Button onClick={runCode} busy={run.busy === 'code'} disabled={run.busy !== undefined}>Run</Button>
+              {samples.length > 0 && <Button onClick={runSamples} busy={run.busy === 'samples'} disabled={run.busy !== undefined}>Run sample tests</Button>}
+            </div>
           </div>
           <div className="exam-editor"><CodeEditor value={code} language={language} onChange={onCode} locked label="Your code" /></div>
-          <Output run={run} />
+          <Output run={run} hasSamples={samples.length > 0} />
         </section>
       </div>
       {!fullscreen && (
@@ -312,22 +330,41 @@ export function ExamPage() {
   );
 }
 
-function Output({ run }: { run: RunState }) {
+// What the program reads and what it must print, for the tests students may see.
+function Samples({ samples }: { samples: TestCaseDto[] }) {
+  return (
+    <section className="samples" aria-label="Sample tests">
+      {samples.map((s, i) => (
+        <div key={i} className="sample">
+          <h3>Sample {samples.length > 1 && i + 1}</h3>
+          <dl>
+            <div><dt>Input</dt><dd>{s.input ? <pre>{s.input}</pre> : <span className="secondary">(none)</span>}</dd></div>
+            <div><dt>Output</dt><dd><pre>{s.expected}</pre></dd></div>
+          </dl>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Output({ run, hasSamples }: { run: RunState; hasSamples: boolean }) {
   let body;
-  if (run.error !== undefined)
+  if (run.busy) body = <p className="secondary">{run.busy === 'samples' ? 'Running the sample tests…' : 'Running…'}</p>;
+  else if (run.error !== undefined)
     body = run.error instanceof ApiError && run.error.status === 429
       ? <InfoBar kind="warning" title="Too many runs.">Wait a moment, then run again.</InfoBar>
       : <ErrorBar error={run.error} />;
+  else if (run.tests) body = <TestResults results={run.tests} />;
   else if (run.result)
     body = (
       <>
         {run.result.stdout && <pre>{run.result.stdout}</pre>}
         {run.result.stderr && <pre className="stderr">{run.result.stderr}</pre>}
         <p className="caption secondary">
-          {run.result.timedOut ? 'Stopped: it ran longer than 5 seconds.' : `Exit code ${run.result.exitCode}`} · {run.result.durationMs} ms
+          {run.result.timedOut ? 'Stopped: it ran longer than 5 seconds.' : `Exit code ${run.result.exitCode}`}, {run.result.durationMs} ms
         </p>
       </>
     );
-  else body = <p className="secondary">Run your code to see its output here.</p>;
+  else body = <p className="secondary">{hasSamples ? 'Run your code to see its output, or run the sample tests to check it. Marking can use other tests too.' : 'Run your code to see its output here.'}</p>;
   return <section className="exam-output" aria-label="Output" aria-live="polite">{body}</section>;
 }

@@ -3,6 +3,7 @@ using Secucode.Api.Auth;
 using Secucode.Api.Common;
 using Secucode.Api.Data;
 using Secucode.Api.Data.Entities;
+using Secucode.Api.Features.Grading;
 using Secucode.Contracts;
 
 namespace Secucode.Api.Features.Analytics;
@@ -47,7 +48,7 @@ public static class AnalyticsEndpoints
             .GroupBy(e => e.Type).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
         var branches = await db.Branches.ToDictionaryAsync(b => b.Id, b => b.Name);
 
-        bool Passed(Row r) => r.Percent >= exams[r.ExamId].PassPercent;
+        bool Passed(Row r) => Grades.Passed(r.Marks, r.Max, exams[r.ExamId].PassPercent) == true;
         decimal? PassRate(IEnumerable<Row> some) => some.Where(r => r.Percent is not null).ToList() is { Count: > 0 } marked ? Round(100m * marked.Count(Passed) / marked.Count) : null;
 
         var byExam = rows.ToLookup(r => r.ExamId);

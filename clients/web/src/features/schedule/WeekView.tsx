@@ -68,7 +68,7 @@ function Block({ segment: s, from, now, onSelect }: { segment: Segment<ScheduleE
       </span>
       {state === 'inactive' && <span>Inactive</span>}
       {e.roomName && <span>{e.roomName}</span>}
-      <span>{[e.className, e.batchName].filter(Boolean).join(' · ') || e.branchName}</span>
+      <span>{[e.className, e.batchName].filter(Boolean).join(', ') || e.branchName}</span>
     </button>
   );
 }

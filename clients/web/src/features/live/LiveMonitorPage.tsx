@@ -11,6 +11,7 @@ import { useNow } from '../../lib/useNow';
 import { MAX_STRIKES } from '../../proctoring/strikes';
 import { formatRemaining } from '../../proctoring/timer';
 import { Badge, Button, EmptyState, ErrorBar, Spinner, Stat, TextField } from '../../ui';
+import type { ExamResultsDto } from '../results/types';
 import { ExtendExamButton } from '../staff/Corrections';
 import { applyLive, attention, byAttention, newestPerStudent } from './liveState';
 import './live.css';
@@ -28,6 +29,9 @@ export function LiveMonitorPage() {
   const exam = useQuery({ queryKey: ['exam', id], queryFn: () => api.get<ExamDto>(`/api/exams/${id}`) });
   // Pushes keep this up to date; the slow refresh is for whatever a push missed.
   const attempts = useQuery({ queryKey: ['attempts', id], queryFn: () => api.get<AttemptSummaryDto[]>(`/api/exams/${id}/attempts`), refetchInterval: 60_000 });
+
+  // Only for who is missing: the page works without it.
+  const roster = useQuery({ queryKey: ['results', id], queryFn: () => api.get<ExamResultsDto>(`/api/exams/${id}/results`), refetchInterval: 60_000 });
 
   useEffect(() => {
     const key = ['attempts', id];
@@ -55,6 +59,8 @@ export function LiveMonitorPage() {
   const finished = everyone.filter(a => a.status === 'Submitted' || a.status === 'AutoSubmitted');
   const reset = everyone.filter(a => a.status === 'Voided');
   const watch = writing.filter(a => attention(a, now) !== 'none').length;
+  const started = new Set(everyone.map(a => a.studentId));
+  const missing = roster.data?.rows.filter(r => !started.has(r.studentId)) ?? [];
   const room = masters.data && nameOf(masters.data.rooms, e.roomId);
 
   return (
@@ -75,6 +81,7 @@ export function LiveMonitorPage() {
         <Stat label="Writing now" value={writing.length} />
         <Stat label="Need a look" value={watch} tone={watch > 0 ? 'warning' : undefined} />
         <Stat label="Finished" value={finished.length} />
+        {roster.data && <Stat label="Not started" value={missing.length} />}
         <Stat label="Submitted by the system" value={finished.filter(a => a.status === 'AutoSubmitted').length} />
       </div>
 
@@ -105,6 +112,12 @@ export function LiveMonitorPage() {
             )}
           </>
         )}
+      {missing.length > 0 && (
+        <section className="stack" aria-labelledby="missing">
+          <h2 id="missing" className="subtitle">Not started</h2>
+          <ul className="missing">{missing.map(r => <li key={r.studentId}>{r.studentName}</li>)}</ul>
+        </section>
+      )}
     </>
   );
 }

@@ -90,7 +90,7 @@ test('staff watch an exam live, give more time, and find it in the audit log', a
   const reset = page.getByRole('dialog', { name: "Reset Devansh Joshi's attempt" });
   await reset.getByLabel('Reason (kept in the audit log)').fill('Wrong seat');
   await reset.getByRole('button', { name: 'Reset' }).click();
-  await expect(page.getByText('Voided')).toBeVisible();
+  await expect(page.getByText('Voided', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reset' })).toBeHidden();
 
   await page.getByRole('link', { name: 'Audit log' }).click();

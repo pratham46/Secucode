@@ -72,7 +72,7 @@ export function ExamDialogs({ exam, now, masters, onClose, onMoved }: {
             </div>}
             <dl className="exam-facts">
               <dt>When</dt><dd>{formatWhen(exam)}</dd>
-              <dt>Time allowed</dt><dd>{exam.durationMinutes} minutes · {modeLabel(exam.mode)}</dd>
+              <dt>Time allowed</dt><dd>{exam.durationMinutes} minutes, {modeLabel(exam.mode)}</dd>
               <dt>Students</dt><dd>{audienceOf(exam)}</dd>
               <dt>Subject</dt><dd>{exam.subjectName ?? 'Not set'}</dd>
               <dt>Room</dt><dd>{exam.roomName ?? 'Not set'}</dd>

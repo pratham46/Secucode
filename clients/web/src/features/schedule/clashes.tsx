@@ -36,7 +36,7 @@ export function ClashList({ clashes }: { clashes: Clash[] }) {
           {c.startsAt && c.endsAt ? (
             <>
               <strong>{c.examTitle}</strong>
-              <span>Same {words.format([c, ...more].map(x => x.kind.toLowerCase()))} · {formatWhen({ startsAt: c.startsAt, endsAt: c.endsAt })}</span>
+              <span>Same {words.format([c, ...more].map(x => x.kind.toLowerCase()))}, {formatWhen({ startsAt: c.startsAt, endsAt: c.endsAt })}</span>
             </>
           ) : <strong>{c.message}</strong>}
         </li>

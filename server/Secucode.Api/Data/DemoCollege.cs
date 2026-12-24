@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Secucode.Api.Auth;
 using Secucode.Api.Common;
 using Secucode.Api.Data.Entities;
+using Secucode.Api.Features.Grading;
 using Secucode.Api.Features.Runner;
 using Secucode.Contracts;
 
@@ -175,13 +176,12 @@ public static class DemoCollege
         NewExam("Design of Algorithms: unit test 3", 1, 2, Weekday(now.Date.AddDays(4)).AddHours(4.5), 45, Problems[5], Problems[6]);
         await db.SaveChangesAsync();
 
-        foreach (var known in students.Where(s => s.User.Username.StartsWith("student")))
-            foreach (var (exam, _) in past.Where(p => p.Exam.ResultsPublishedAt is not null && p.Exam.Target.Contains(known.Scope)))
-                db.Notifications.Add(new Notification
-                {
-                    UserId = known.User.Id, Kind = NotificationKind.ResultsPublished, Title = $"Results: {exam.Title}", Body = "Your marks are out.",
-                    Link = $"/results/{exam.Id}", CreatedAt = exam.ResultsPublishedAt!.Value, ReadAt = exam.ResultsPublishedAt < now.AddDays(-14) ? exam.ResultsPublishedAt.Value.AddHours(3) : null,
-                });
+        foreach (var a in await db.Attempts.Where(a => a.Student.Username.StartsWith("student") && a.Exam.ResultsPublishedAt != null).Include(a => a.Exam).ToListAsync())
+            db.Notifications.Add(new Notification
+            {
+                UserId = a.StudentId, Kind = NotificationKind.ResultsPublished, Title = $"Results are out: {a.Exam.Title}", Body = "See your marks and how your code did in each test.",
+                Link = $"/results/{a.Id}", CreatedAt = a.Exam.ResultsPublishedAt!.Value, ReadAt = a.Exam.ResultsPublishedAt < now.AddDays(-14) ? a.Exam.ResultsPublishedAt.Value.AddHours(3) : null,
+            });
         await db.SaveChangesAsync();
     }
 
@@ -210,7 +210,7 @@ public static class DemoCollege
         attempt.Grade = new Grade
         {
             MaxMarks = problem.Marks, Results = results, AutoGradedAt = ended.AddSeconds(8),
-            AutoMarks = Math.Round((decimal)problem.Marks * results.Where(r => r.Passed).Sum(r => r.Weight) / results.Sum(r => r.Weight), 2, MidpointRounding.AwayFromZero),
+            AutoMarks = Grades.Marks(problem.Marks, results),
         };
         return attempt;
     }
