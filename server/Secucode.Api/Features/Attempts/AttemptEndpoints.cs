@@ -4,6 +4,7 @@ using Secucode.Api.Auth;
 using Secucode.Api.Common;
 using Secucode.Api.Data;
 using Secucode.Api.Data.Entities;
+using Secucode.Api.Features.Grading;
 using Secucode.Api.Features.Live;
 using Secucode.Contracts;
 
@@ -111,7 +112,8 @@ public static class AttemptEndpoints
         var own = a.StudentId == caller.UserId;
         if (!own && !await caller.CanOnExamAsync(Capability.ViewResults, a.Exam))
             throw ApiException.NotFound("Attempt");
-        var grade = a.Grade is not null && (!own || a.Exam.ResultsPublishedAt is not null)
+        // A student retaking a reopened attempt, or looking at a voided one, sees no marks for it.
+        var grade = a.Grade is not null && (!own || (a.Exam.ResultsPublishedAt is not null && a.IsClosed()))
             ? a.Grade.ToDto(await db.Users.Where(u => u.Id == a.Grade.GradedBy).Select(u => u.FullName).FirstOrDefaultAsync(), forStudent: own)
             : null;
         return new AttemptDetailDto(a.ToDto(time.UtcNow()), a.Student.FullName,
@@ -223,7 +225,7 @@ public static class AttemptEndpoints
             ?? throw ApiException.Unauthorized("This account is deactivated.");
     }
 
-    private static async Task<Attempt> WritableAsync(AppDbContext db, Caller caller, int id, TimeProvider time)
+    internal static async Task<Attempt> WritableAsync(AppDbContext db, Caller caller, int id, TimeProvider time)
     {
         await ActiveUserAsync(db, caller);
         var a = await db.Attempts.SingleOrDefaultAsync(x => x.Id == id);
