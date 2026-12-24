@@ -1,4 +1,5 @@
 import type { ExamDto, ExamMode, ExamRequest, TestCaseDto } from '../../api/types';
+import { questionError } from '../questions/testCases';
 
 export interface QuestionDraft { key: string; id: number | null; text: string; marks: string; testCases: TestCaseDto[]; bankQuestionId: number | null }
 
@@ -77,10 +78,10 @@ export function validate(f: ExamForm): FormErrors {
   const pass = Number(f.passPercent);
   if (f.passPercent.trim() === '' || !Number.isInteger(pass) || pass < 0 || pass > 100) errors.passPercent = 'Enter a whole number from 0 to 100.';
   if (!f.branchId) errors.branchId = 'Choose a department.';
-  const filled = f.questions.filter(q => q.text.trim());
-  if (filled.length === 0) errors.questions = 'Add at least one question.';
-  else if (filled.some(q => !(Number.isInteger(Number(q.marks)) && Number(q.marks) >= 1))) errors.questions = 'Marks must be whole numbers above 0.';
-  else if (filled.some(q => q.testCases.some(t => !t.expected.trim()))) errors.questions = 'Every test case needs an expected output.';
+  const questions = f.questions.some(q => q.text.trim())
+    ? f.questions.map((q, i) => questionError(`Question ${i + 1}`, q)).find(Boolean)
+    : 'Add at least one question.';
+  if (questions) errors.questions = questions;
   return errors;
 }
 
