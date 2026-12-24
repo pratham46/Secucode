@@ -59,7 +59,7 @@ function Plot({ label, points, max, unit = '', marks }: PlotProps & { marks(top:
         {ticks.map(t => <i key={t} className="plot-line" style={{ bottom: `${(t / top) * 100}%` }} />)}
         {marks(top, active)}
         {at && active !== null && (
-          <div className="plot-tip" style={{ left: `${((active + 0.5) / n) * 100}%` }} data-side={active < n / 4 ? 'right' : active >= (n * 3) / 4 ? 'left' : 'middle'}>
+          <div className="plot-tip" style={{ left: `${((active + 0.5) / n) * 100}%` }} data-side={active < n / 2 ? 'right' : 'left'}>
             <strong>{at.value === null ? 'No marks' : `${at.value}${unit}`}</strong>
             <span>{at.name}</span>
             <span>{at.detail}</span>

@@ -37,7 +37,7 @@ export function StudentDashboard() {
       {rest.length > 0 && (
         <section className="stack" aria-labelledby="later">
           <h2 id="later" className="subtitle">More exams</h2>
-          <div className="agenda">{rest.map(e => <AgendaRow key={e.id} e={e} now={now} />)}</div>
+          <div className="upcoming">{rest.map(e => <AgendaRow key={e.id} e={e} now={now} />)}</div>
         </section>
       )}
 
@@ -94,8 +94,8 @@ const month = new Intl.DateTimeFormat(undefined, { month: 'short' });
 function AgendaRow({ e, now }: { e: StudentExamDto; now: number }) {
   const starts = new Date(e.startsAt);
   return (
-    <article className="agenda-row">
-      <div className="agenda-date" aria-hidden="true"><strong>{dayNumber.format(starts)}</strong>{month.format(starts)}</div>
+    <article className="upcoming-row">
+      <div className="upcoming-date" aria-hidden="true"><strong>{dayNumber.format(starts)}</strong>{month.format(starts)}</div>
       <div>
         <h3>{e.title}</h3>
         <p className="secondary">{details(e)}</p>

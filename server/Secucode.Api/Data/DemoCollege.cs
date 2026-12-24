@@ -197,8 +197,8 @@ public static class DemoCollege
         var luck = skill + (random.NextDouble() - 0.5) * 0.5 - (problem.Difficulty - Difficulty.Medium) * 0.08;
         var (language, code, results) = luck switch
         {
-            > 0.5 => (problem.Language, problem.Right, Results(problem, [.. problem.Tests.Select(t => t.Expected)])),
-            > 0.22 => (problem.Language, problem.Almost, Results(problem, problem.AlmostPrints)),
+            > 0.6 => (problem.Language, problem.Right, Results(problem, [.. problem.Tests.Select(t => t.Expected)])),
+            > 0.32 => (problem.Language, problem.Almost, Results(problem, problem.AlmostPrints)),
             _ => ("Python", Echo, Results(problem, [.. problem.Tests.Select(t => t.Input)])),
         };
         var started = exam.StartsAt.AddSeconds(random.Next(20, 600));

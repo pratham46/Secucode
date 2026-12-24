@@ -7,7 +7,7 @@ import { scopeLabel, useMasters, type Masters } from '../../lib/masters';
 import { useNow } from '../../lib/useNow';
 import { formatRemaining } from '../../proctoring/timer';
 import { Button, ErrorBar, Spinner } from '../../ui';
-import '../student/student.css'; // .agenda, .recent
+import '../student/student.css'; // .upcoming, .recent
 import './home.css';
 
 const today = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -38,7 +38,7 @@ export function HomePage() {
           <div className="home-columns">
             <section className="stack" aria-labelledby="week">
               <h2 id="week" className="subtitle">Next 7 days</h2>
-              {h.next.length === 0 ? <p className="secondary">Nothing planned.</p> : <div className="agenda">{h.next.map(e => <Next key={e.id} e={e} masters={masters.data} />)}</div>}
+              {h.next.length === 0 ? <p className="secondary">Nothing planned.</p> : <div className="upcoming">{h.next.map(e => <Next key={e.id} e={e} masters={masters.data} />)}</div>}
             </section>
             <section className="stack" aria-labelledby="waiting">
               <h2 id="waiting" className="subtitle">Waiting for you</h2>
@@ -77,8 +77,8 @@ function Live({ e, now, masters }: { e: LiveExamDto; now: number; masters: Maste
 function Next({ e, masters }: { e: HomeExamDto; masters: Masters | null }) {
   const start = new Date(e.startsAt);
   return (
-    <article className="agenda-row">
-      <div className="agenda-date"><strong>{start.getDate()}</strong>{start.toLocaleDateString(undefined, { month: 'short' })}</div>
+    <article className="upcoming-row">
+      <div className="upcoming-date"><strong>{start.getDate()}</strong>{start.toLocaleDateString(undefined, { month: 'short' })}</div>
       <div>
         <h3><Link to={`/exams/${e.id}/edit`}>{e.title}</Link></h3>
         <p className="secondary">{place(e, masters)}</p>

@@ -17,9 +17,9 @@
 .seat-time { font-variant-numeric: tabular-nums; }
 .seat-time[data-low="true"] { color: var(--danger); font-weight: 600; }
 .seat-note { font-size: var(--fs-caption); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.strikes { display: inline-flex; gap: 3px; align-self: center; justify-self: end; }
-.strikes i { width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1px solid var(--border-strong); }
-.strikes i[data-on="true"] { background: var(--danger); border-color: var(--danger); }
+.seat-strikes { display: inline-flex; gap: 3px; align-self: center; justify-self: end; }
+.seat-strikes i { width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1px solid var(--border-strong); }
+.seat-strikes i[data-on="true"] { background: var(--danger); border-color: var(--danger); }
 
 .done-list { list-style: none; margin: 0; padding: 0; columns: 2 380px; column-gap: 32px; }
 .done-list li {

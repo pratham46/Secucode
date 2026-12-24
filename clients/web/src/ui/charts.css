@@ -28,9 +28,8 @@
   background: var(--surface-raised); border: 1px solid var(--border); box-shadow: 0 4px 16px rgb(0 0 0 / 0.14); font-size: var(--fs-caption); color: var(--text-secondary);
 }
 .plot-tip strong { font-size: var(--fs-body); color: var(--text-primary); }
-.plot-tip[data-side="middle"] { transform: translateX(-50%); }
-.plot-tip[data-side="right"] { margin-left: 12px; }
-.plot-tip[data-side="left"] { transform: translateX(calc(-100% - 12px)); }
+.plot-tip[data-side="right"] { margin-left: 16px; }
+.plot-tip[data-side="left"] { transform: translateX(calc(-100% - 16px)); }
 
 .bar { display: flex; align-items: center; gap: 8px; min-width: 140px; font-variant-numeric: tabular-nums; }
 .bar i { height: 10px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--chart); }

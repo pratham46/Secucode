@@ -6,7 +6,7 @@
 .live-counts span { margin-left: 12px; padding: 2px 8px; border-radius: 999px; background: var(--warning-soft); color: var(--warning); font-size: var(--fs-caption); }
 .live-left { text-align: right; }
 .home-columns { display: grid; grid-template-columns: 3fr 2fr; gap: 32px; }
-.home-columns .agenda-row { grid-template-columns: 48px 1fr auto; }
+.home-columns .upcoming-row { grid-template-columns: 48px 1fr auto; }
 .home-columns .recent li > span { white-space: nowrap; color: var(--text-secondary); }
 @media (max-width: 1099px) {
   .live-exam { grid-template-columns: 1fr auto; }

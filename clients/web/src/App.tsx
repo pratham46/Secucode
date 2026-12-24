@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 'react-router-dom';
 import { ApiClient, ApiError } from './api/client';
-import { AuthProvider, RequireAuth, StaffOnly, StudentOnly } from './auth/AuthContext';
+import { AuthProvider, RequireAuth, StaffOnly, StudentOnly, useSession } from './auth/AuthContext';
 import { CollegePage } from './features/admin/CollegePage';
 import { PeoplePage } from './features/admin/PeoplePage';
 import { RolesPage } from './features/admin/RolesPage';
@@ -26,6 +26,8 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { AppShell } from './shell/AppShell';
 import { PageErrorBoundary } from './shell/PageErrorBoundary';
 
+const Start = () => <Navigate to={useSession().isStudent ? '/exams' : '/home'} replace />;
+
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   // Full-screen routes without the shell.
@@ -33,7 +35,7 @@ export const routes: RouteObject[] = [
   {
     element: <RequireAuth><AppShell /></RequireAuth>,
     children: [
-      { path: '/', element: <Navigate to="/exams" replace /> },
+      { path: '/', element: <Start /> },
       { path: '/exams', element: <ExamsHome /> },
       { path: '/exams/new', element: <StaffOnly><ExamEditorPage /></StaffOnly> },
       { path: '/exams/:id/edit', element: <StaffOnly><ExamEditorPage /></StaffOnly> },
@@ -53,7 +55,7 @@ export const routes: RouteObject[] = [
       { path: '/results', element: <StudentOnly><ResultsPage /></StudentOnly> },
       { path: '/results/:id', element: <StudentOnly><ResultDetailPage /></StudentOnly> },
       { path: '/settings', element: <SettingsPage /> },
-      { path: '*', element: <Navigate to="/exams" replace /> },
+      { path: '*', element: <Start /> },
     ],
   },
 ];

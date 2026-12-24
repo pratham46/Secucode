@@ -125,7 +125,7 @@ function Seat({ a, now }: { a: AttemptSummaryDto; now: number }) {
         <span className="seat-note">
           {a.lastEvent && a.lastEventAt ? `${eventLabel(a.lastEvent)}, ${ago(a.lastEventAt, now)}` : a.lastSavedAt ? `Saved ${ago(a.lastSavedAt, now)}` : 'No code saved yet'}
         </span>
-        <span className="strikes" role="img" aria-label={`${a.strikes} of ${MAX_STRIKES} strikes`}>
+        <span className="seat-strikes" role="img" aria-label={`${a.strikes} of ${MAX_STRIKES} strikes`}>
           {Array.from({ length: MAX_STRIKES }, (_, i) => <i key={i} data-on={i < a.strikes} />)}
         </span>
       </Link>

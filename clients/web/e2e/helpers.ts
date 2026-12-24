@@ -36,7 +36,10 @@ export async function signIn(page: Page, username: string, password: string) {
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Exams' })).toBeVisible();
+  // Students start on their exams, staff on the home page: go where both have a list of exams.
+  await expect(page.getByRole('heading', { name: /^(Exams|On now)$/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Exams', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Exams', exact: true })).toBeVisible();
 }
 
 export async function openStart(page: Page, title: string) {

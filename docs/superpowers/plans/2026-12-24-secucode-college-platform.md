@@ -12,7 +12,7 @@ Spec: `docs/superpowers/specs/2026-12-24-secucode-college-platform-design.md`. I
 ## Wave 1 (parallel worktrees)
 - [x] A Admin (merged)
 - [x] B Schedule (merged)
-- [ ] C Question bank (`part/questions`)
+- [x] C Question bank (merged)
 - [ ] D Grading and results (`part/grading`)
 - [ ] Merge, full tests, browser check, review, fixes
 

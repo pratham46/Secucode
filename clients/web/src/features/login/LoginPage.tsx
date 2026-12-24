@@ -5,7 +5,7 @@ import { Button, ErrorBar, InfoBar, TextField } from '../../ui';
 
 // Only same-site paths: "//host" and "http:..." would send the student somewhere else after sign-in.
 export function returnPath(from: string | undefined): string {
-  return from && from.startsWith('/') && !from.startsWith('//') && from !== '/login' ? from : '/exams';
+  return from && from.startsWith('/') && !from.startsWith('//') && from !== '/login' ? from : '/';
 }
 
 export function LoginPage() {
