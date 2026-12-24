@@ -1,5 +1,5 @@
 /* Question bank, its picker, and the test cases of a question (also in the exam editor). */
-.bank-filters { display: grid; gap: 12px; grid-template-columns: minmax(200px, 2fr) repeat(auto-fit, minmax(130px, 1fr)); }
+.bank-filters { display: grid; gap: 12px; grid-template-columns: minmax(200px, 2fr) repeat(auto-fit, minmax(115px, 1fr)); }
 .bank-list { display: grid; gap: 8px; }
 .bank-list, .bank-picker ul { transition: opacity var(--dur-fast); }
 .bank-list[aria-busy="true"], .bank-picker ul[aria-busy="true"] { opacity: 0.6; }
@@ -13,6 +13,7 @@
 .bank-list .table :is(th, td):is(:nth-child(4), :nth-child(5), :nth-child(6)) { text-align: right; }
 .bank-list .table :is(th, td):last-child { padding-left: 24px; }
 .bank-editor { animation: page-in var(--dur-page) var(--ease-out); }
+.bank-editor select:disabled { color: var(--text-primary); opacity: 1; } /* read-only here, not unavailable */
 .bank-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 
 .difficulty { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
