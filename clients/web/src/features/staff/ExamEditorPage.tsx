@@ -4,7 +4,7 @@ import { useBlocker, useNavigate, useParams } from 'react-router-dom';
 import type { ExamDto } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { useMasters } from '../../lib/masters';
-import { Button, Card, ErrorBar, Spinner, Toggle } from '../../ui';
+import { Button, Card, ErrorBar, focusFirstProblem, Spinner, Toggle } from '../../ui';
 import { Dialog } from '../../ui/Dialog';
 import { emptyForm, formFromExam, toRequest, validate, type ExamForm, type FormErrors } from './examForm';
 import { QuestionsEditor } from './QuestionsEditor';
@@ -48,7 +48,7 @@ export function ExamEditorPage() {
     if (!form) return;
     const found = validate(form);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) return focusFirstProblem(e.currentTarget as HTMLFormElement);
     setSaving(true);
     setSaveError(null);
     try {

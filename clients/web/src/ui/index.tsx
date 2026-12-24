@@ -181,3 +181,7 @@ export function EmptyState({ title, children, action }: { title: string; childre
     </div>
   );
 }
+
+// After a refused save: goes to the first problem, which can be far below the Save button. Waits for the messages to be on screen.
+export const focusFirstProblem = (form: HTMLElement) =>
+  void setTimeout(() => form.querySelector<HTMLElement>('[aria-invalid="true"], .form-problem')?.focus());
