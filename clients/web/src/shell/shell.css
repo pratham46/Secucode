@@ -59,9 +59,12 @@
 .code-box { height: 360px; }
 /* ponytail: basicSetup's highlight colours are for light backgrounds, and a dark HighlightStyle needs
    @codemirror/language, which is not on the package list; invert + hue-rotate keeps each hue but lightens it. */
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cm-line > span { filter: invert(1) hue-rotate(180deg); } }
-:root[data-theme="dark"] .cm-line > span { filter: invert(1) hue-rotate(180deg); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cm-line > span:not(.cm-matchingBracket, .cm-nonmatchingBracket) { filter: invert(1) hue-rotate(180deg); } }
+:root[data-theme="dark"] .cm-line > span:not(.cm-matchingBracket, .cm-nonmatchingBracket) { filter: invert(1) hue-rotate(180deg); }
+.code-editor .cm-matchingBracket { background: var(--accent-soft); outline: 1px solid var(--accent); }
 .question-text { white-space: pre-wrap; }
 
 .exam-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 .exam-card { display: grid; gap: 12px; align-content: start; }
+@media (max-width: 1199px) { .table td .exam-actions { flex-wrap: wrap; gap: 0; width: 215px; } }
+.exam-actions .btn { padding: 0 10px; }

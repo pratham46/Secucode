@@ -140,7 +140,7 @@ public static class DemoCollege
         for (var i = 0; i < PastExams; i++)
         {
             int slot = PastExams - 1 - i, group = i * 4 % 9; // every class in turn, about three times each
-            var startsAt = Weekday(now.Date.AddDays(-3 - slot * 3.5)).AddHours(i % 2 == 0 ? 4.5 : 8.5); // 10:00 or 14:00 in India
+            var startsAt = Weekday(now.Date.AddDays(-3 - slot * 7 / 2)).AddHours(i % 2 == 0 ? 4.5 : 8.5); // 10:00 or 14:00 in India
             int year = group / 3;
             Problem[] problems = [Problems[(i * 3 + year) % Problems.Length], Problems[(i * 3 + year + 4) % Problems.Length]];
             var exam = NewExam($"{subjects[year].Name}: {(i / 9) switch { 0 => "unit test 1", 1 => "unit test 2", _ => "practical" }}", group % 3, year, startsAt, i / 9 == 2 ? 60 : 45, problems);
@@ -149,6 +149,16 @@ public static class DemoCollege
             past.Add((exam, problems));
         }
         await db.SaveChangesAsync();
+        foreach (var (exam, _) in past)
+        {
+            void Log(string action, DateTime at) => db.AuditLog.Add(new AuditEntry
+            {
+                ActorUserId = exam.CreatedBy, Action = action, EntityType = "Exam", EntityId = exam.Id.ToString(), ExamId = exam.Id, BranchId = exam.BranchId, Client = "Web", OccurredAt = at,
+            });
+            Log("exam.create", exam.CreatedAt);
+            if (exam.ResultsPublishedAt is { } published)
+                Log("exam.publish_results", published);
+        }
 
         foreach (var (exam, problems) in past)
             foreach (var (student, scope, skill) in students.Where(s => exam.Target.Contains(s.Scope)))

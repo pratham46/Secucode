@@ -55,6 +55,7 @@ public sealed class DemoCollegeTests(ApiFixture api)
             Assert.Equal(1, exams.Count(e => e.StartsAt <= now && e.EndsAt > now));
             Assert.Equal(3, exams.Count(e => e.StartsAt > now));
             Assert.Equal(exams.Select(e => e.Id), exams.Where(e => e.Questions.Count > 0).Select(e => e.Id));
+            Assert.All(exams.Where(e => e.Title != "Sample Coding Test"), e => Assert.InRange(e.StartsAt.AddHours(5.5).Hour, 9, 16)); // working hours in India
             // Nobody, no room and no invigilator is in two places at once.
             Assert.All(exams, a => Assert.DoesNotContain(exams, b => a.Id < b.Id && a.StartsAt < b.EndsAt && b.StartsAt < a.EndsAt
                 && (a.RoomId == b.RoomId || a.InvigilatorId == b.InvigilatorId || (a.BranchId == b.BranchId && a.ClassId == b.ClassId))));

@@ -4,18 +4,28 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import type { ExamDto } from '../../api/types';
 import { useAuth, useSession } from '../../auth/AuthContext';
-import { formatWindow, modeLabel } from '../../lib/format';
+import { modeLabel } from '../../lib/format';
+import { scopeLabel, useMasters } from '../../lib/masters';
 import { Badge, Button, DataTable, ErrorBar, Spinner, TextField, type Column } from '../../ui';
 import { Dialog } from '../../ui/Dialog';
 import { dateRangeDefaults, rangeQuery } from './examForm';
 
 const isLive = (e: ExamDto, now = Date.now()) => e.isActive && Date.parse(e.startsAt) <= now && now < Date.parse(e.endsAt);
 
+const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+const times = (e: ExamDto) => {
+  const start = new Date(e.startsAt), end = new Date(e.endsAt);
+  return sameDay(start, end) ? clock.formatRange(start, end) : `${clock.format(start)} to ${day.format(end)}, ${clock.format(end)}`;
+};
+
 export function StaffExamList() {
   const { api } = useAuth();
   const session = useSession();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const masters = useMasters();
   const [range, setRange] = useState(dateRangeDefaults);
   const [toDelete, setToDelete] = useState<ExamDto | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
@@ -41,16 +51,13 @@ export function StaffExamList() {
   });
 
   const columns: Column<ExamDto>[] = [
-    { header: 'Title', cell: e => <strong>{e.title}</strong> },
-    { header: 'Window', cell: e => formatWindow(e.startsAt, e.endsAt) },
-    { header: 'Duration', cell: e => `${e.durationMinutes} min` },
-    { header: 'Mode', cell: e => <Badge tone={e.mode === 'WebAllowed' ? 'accent' : 'neutral'}>{modeLabel(e.mode)}</Badge> },
-    { header: 'Status', cell: e => <Badge tone={e.isActive ? 'success' : 'neutral'}>{e.isActive ? 'Active' : 'Inactive'}</Badge> },
-    { header: 'Created by', cell: e => e.createdByName },
+    { header: 'Exam', cell: e => <div className="two-lines"><strong>{e.title}</strong><small>{[masters.data && scopeLabel(masters.data, e), `by ${e.createdByName}`].filter(Boolean).join(', ')}</small></div> },
+    { header: 'When', cell: e => <div className="two-lines"><span className="nowrap">{day.format(new Date(e.startsAt))}</span><small>{times(e)}, {e.durationMinutes} min</small></div> },
+    { header: 'Status', cell: e => <div className="two-lines nowrap"><Badge tone={isLive(e) ? 'accent' : e.isActive ? 'success' : 'neutral'}>{isLive(e) ? 'On now' : e.isActive ? 'Active' : 'Inactive'}</Badge><small>{modeLabel(e.mode)}</small></div> },
     {
       header: 'Actions',
       cell: e => (
-        <div className="row">
+        <div className="row exam-actions">
           {session.canViewResults(e) && (
             <>
               {isLive(e) && <Button variant="subtle" onClick={() => navigate(`/exams/${e.id}/live`)}>Live</Button>}

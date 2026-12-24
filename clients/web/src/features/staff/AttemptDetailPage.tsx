@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { isLanguage, type AttemptDetailDto, type ExamDto } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
-import { formatDateTime, statusLabel } from '../../lib/format';
+import { formatDateTime, formatWindow, statusLabel } from '../../lib/format';
 import { Badge, Button, Card, ErrorBar, Spinner } from '../../ui';
 import { CodeEditor } from '../../ui/CodeEditor';
 import { isBeingMarked, MarksPanel } from '../grading/MarksPanel';
@@ -37,8 +37,7 @@ export function AttemptDetailPage() {
       </div>
       <Card className="stack">
         <p className="secondary">
-          Attempt {attempt.attemptNumber}, {attempt.client}, started {formatDateTime(attempt.startedAt)}
-          {attempt.submittedAt && `, submitted ${formatDateTime(attempt.submittedAt)}`}, {attempt.strikes} strikes
+          Attempt {attempt.attemptNumber} in the {attempt.client.toLowerCase()} app, {attempt.submittedAt ? formatWindow(attempt.startedAt, attempt.submittedAt) : `started ${formatDateTime(attempt.startedAt)}`}, {attempt.strikes === 1 ? '1 strike' : `${attempt.strikes} strikes`}
         </p>
         {attempt.submitReason && <p><strong>Submit reason:</strong> {attempt.submitReason}</p>}
         <h2 className="subtitle">Question</h2>
