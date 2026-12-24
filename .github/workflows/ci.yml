@@ -1,0 +1,63 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: scripts/test-api.sh
+      - name: Code sandbox tests
+        run: dotnet test server/Secucode.Api.Tests --filter "Category=Docker"
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: clients/web/package-lock.json }
+      - run: npm ci
+        working-directory: clients/web
+      - run: npm test
+        working-directory: clients/web
+      - run: npm run build
+        working-directory: clients/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: clients/web
+      - name: Browser tests
+        run: scripts/test-e2e.sh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: browser-tests, path: clients/web/test-results }
+
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      # GitHub's Windows machines can't run Linux containers, so the tests that need MySQL run only on a developer's computer.
+      - run: dotnet test clients/Secucode.Desktop.Tests --filter "Category!=Database"

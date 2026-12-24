@@ -6,6 +6,7 @@ using Secucode.Desktop.Api;
 
 namespace Secucode.Desktop.Tests;
 
+[Trait("Category", "Database")]
 [Collection(DesktopApiCollection.Name)]
 public sealed class LiveConnectionTests(ApiFixture api)
 {

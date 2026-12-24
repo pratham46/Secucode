@@ -54,6 +54,7 @@ public sealed class ExamEditorInputTests
     }
 }
 
+[Trait("Category", "Database")]
 [Collection(DesktopApiCollection.Name)]
 public sealed class ExamEditorViewModelTests(ApiFixture api)
 {

@@ -64,7 +64,7 @@ Demo logins: `superadmin / Admin@123`, `hod.cse / Hod@123`, `faculty.cse / Facul
 **Tests** (Docker Desktop must be running; `python` and `node` on PATH):
 
 ```powershell
-dotnet test server/Secucode.Api.Tests --filter "Category!=Docker"   # fast suite
+bash scripts/test-api.sh                                             # fast suite, in parallel (Git Bash); add class names to run only those
 dotnet test server/Secucode.Api.Tests --filter "Category=Docker"    # sandbox tests, pulls images on first run
 ```
 
@@ -88,9 +88,25 @@ npm run dev                 # http://localhost:5173, proxies /api and /hubs to h
 npm run build               # builds into server/Secucode.Api/wwwroot; the API then serves it at /
 ```
 
-Students need Chrome or Edge on a computer with a webcam. Browsers only allow the webcam on `https://` or `localhost`, so a college server needs HTTPS in front of the API.
+Students need Chrome or Edge on a computer with a webcam. Browsers only allow the webcam on `https://` or `localhost`, so a college server needs HTTPS:
 
-**Web tests:** `npm test` (unit). `npx playwright install chromium` once, then `npm run e2e` (Docker Desktop running): starts a throwaway MySQL on port 3317, the API on 8090 and the app on 5174, and runs Chromium with a fake camera and microphone. Screenshots go to `clients/web/test-results/screens/`.
+**HTTPS on a college server:** set `SITE_ADDRESS` in `.env` to the server's domain or IP address, open ports 80 and 443, then
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+```
+
+- **Public domain** (`exams.college.edu`): the certificate is obtained and renewed automatically (Caddy, Let's Encrypt).
+- **IP address or a `.local` name inside the college network:** Caddy signs the certificate itself. Save its root certificate and install it on each lab computer once, as an administrator (or through Group Policy):
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.https.yml cp caddy:/data/caddy/pki/authorities/local/root.crt secucode-root.crt
+certutil -addstore -f Root secucode-root.crt      # on each lab computer
+```
+
+In the desktop app, set the server address to `https://...`. Port 8080 is closed in this setup.
+
+**Web tests:** `npm test` (unit). `npx playwright install chromium` once, then `npm run e2e` (Docker Desktop running): starts a throwaway MySQL on port 3317, the API on 8090 and the app on 5174, and runs Chromium with a fake camera and microphone. `bash scripts/test-e2e.sh` runs the same tests in two parallel halves. Screenshots go to `clients/web/test-results/screens/`.
 
 ---
 

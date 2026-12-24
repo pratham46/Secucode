@@ -1,0 +1,11 @@
+# HTTPS in front of the API. SITE_ADDRESS comes from .env:
+#   a public domain (exams.college.edu)      -> a free Let's Encrypt certificate, renewed automatically
+#   an IP address, or a name ending in .local -> a certificate from Caddy's own authority (see README)
+{
+	default_sni {$SITE_ADDRESS}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	reverse_proxy api:8080
+}

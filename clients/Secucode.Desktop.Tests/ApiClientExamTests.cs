@@ -5,6 +5,7 @@ using Secucode.Desktop.Api;
 
 namespace Secucode.Desktop.Tests;
 
+[Trait("Category", "Database")]
 [Collection(DesktopApiCollection.Name)]
 public sealed class ApiClientExamTests(ApiFixture api)
 {

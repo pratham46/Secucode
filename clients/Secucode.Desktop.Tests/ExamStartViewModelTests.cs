@@ -5,6 +5,7 @@ using Secucode.Desktop.Features.Student;
 
 namespace Secucode.Desktop.Tests;
 
+[Trait("Category", "Database")]
 [Collection(DesktopApiCollection.Name)]
 public sealed class ExamStartViewModelTests(ApiFixture api)
 {

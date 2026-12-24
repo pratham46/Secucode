@@ -130,7 +130,7 @@ Several questions per attempt; e-mail/SMS; parent accounts; semester/credit/GPA;
 - Analytics: date range, department and subject filters; charts with accessible tables behind them.
 
 ### H. Operations and desktop
-- **HTTPS:** a Compose profile `https` with Caddy in front of the API (own domain → automatic certificate; LAN → Caddy's internal CA), documented. Without HTTPS browsers block the webcam everywhere except localhost.
+- **HTTPS:** a Compose override (`docker-compose.https.yml`) with Caddy in front of the API (own domain → automatic certificate; LAN → Caddy's internal CA), documented. Without HTTPS browsers block the webcam everywhere except localhost.
 - **CI:** GitHub Actions: API tests, web tests and build on Ubuntu; desktop build and tests on Windows.
 - **Desktop app:** shows sample tests with the question and runs them.
 - README brought up to date.
