@@ -104,7 +104,7 @@ export function ErrorBar({ error, onRetry }: { error: unknown; onRetry?: () => v
   const e = error instanceof ApiError ? error : new ApiError(-1, 'Something went wrong.', error instanceof Error ? error.message : undefined);
   return (
     <InfoBar kind="error" title={e.title} action={e.status === 0 && onRetry ? <Button variant="subtle" onClick={onRetry}>Retry</Button> : undefined}>
-      {e.detail}
+      {e.errors ? Object.values(e.errors).flat().join(' ') : e.detail}
     </InfoBar>
   );
 }
