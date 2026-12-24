@@ -110,6 +110,18 @@ export interface AuditEntryDto {
   examId: number | null; branchId: number | null; reason: string | null; beforeJson: string | null; afterJson: string | null;
   client: string | null; ip: string | null; occurredAt: string; entityName: string | null; examTitle: string | null;
 }
+export interface AnalyticsDto {
+  totals: { exams: number; students: number; attempts: number; marked: number; averagePercent: number | null; passRate: number | null; strikes: number };
+  weeks: { weekStart: string; exams: number; attempts: number; averagePercent: number | null; strikes: number }[];
+  departments: { branchId: number; name: string; exams: number; attempts: number; averagePercent: number | null; passRate: number | null }[];
+  scores: number[]; // attempts per 10%: 0-9, 10-19, ... 90-100
+  events: { type: AttemptEventType; count: number }[];
+  hardest: { examId: number; title: string; startsAt: string; marked: number; averagePercent: number; passRate: number }[];
+}
+export interface HomeExamDto { id: number; title: string; startsAt: string; endsAt: string; branchId: number; classId: number | null; batchId: number | null; roomName: string | null }
+export interface LiveExamDto extends Omit<HomeExamDto, 'startsAt'> { writing: number; finished: number; needALook: number }
+export interface HomeTaskDto { examId: number; title: string; endedAt: string; count: number }
+export interface HomeDto { live: LiveExamDto[]; next: HomeExamDto[]; toMark: HomeTaskDto[]; toPublish: HomeTaskDto[] }
 export interface NotificationListDto { unread: number; items: NotificationDto[] }
 
 // marks and passed are null until published; published with null marks = not marked.

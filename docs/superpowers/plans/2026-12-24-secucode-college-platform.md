@@ -10,8 +10,8 @@ Spec: `docs/superpowers/specs/2026-12-24-secucode-college-platform-design.md`. I
 - [x] `scripts/test-api.sh` (sharded API tests)
 
 ## Wave 1 (parallel worktrees)
-- [ ] A Admin (`part/admin`)
-- [ ] B Schedule (`part/schedule`)
+- [x] A Admin (merged)
+- [x] B Schedule (merged)
 - [ ] C Question bank (`part/questions`)
 - [ ] D Grading and results (`part/grading`)
 - [ ] Merge, full tests, browser check, review, fixes
@@ -19,7 +19,7 @@ Spec: `docs/superpowers/specs/2026-12-24-secucode-college-platform-design.md`. I
 ## Wave 2
 - [x] E Supervision: live monitor, corrections, evidence timeline, audit log (done directly on the integration branch). Left: list of students who haven't started (needs D's results endpoint)
 - [x] F Students and notifications (done directly on the integration branch). Left: check a published result in the browser (needs D)
-- [ ] G Analytics, home, demo college (`part/analytics`)
+- [ ] G Analytics, home, demo college. Done on the integration branch: API, `seed demo`. Left: the two pages, staff land on `/home`
 - [ ] H Operations and desktop. Done: HTTPS (`docker-compose.https.yml`), CI. Left: sample tests in the desktop app (needs D), README
 - [ ] Merge, full tests, browser check, review, fixes
 

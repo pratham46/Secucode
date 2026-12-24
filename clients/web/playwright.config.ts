@@ -5,6 +5,7 @@ const web = `http://localhost:${WEB_PORT}`;
 
 export default defineConfig({
   testDir: 'e2e',
+  testMatch: process.env.E2E_SEED ? '*.shots.ts' : '*.spec.ts', // E2E_SEED="seed demo": pictures of the demo college instead of tests
   timeout: 90_000,
   workers: 1, // one API and database for the run
   fullyParallel: true, // with one worker this only lets --shard split by test instead of by file

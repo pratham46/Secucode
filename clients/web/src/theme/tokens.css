@@ -20,6 +20,7 @@
   --success: #1F8A4C;
   --success-soft: #E3F4EA;
   --focus: #2B5FD9;
+  --chart: #2B5FD9;
   --subtle-hover: rgb(0 0 0 / 0.06);
   --subtle-pressed: rgb(0 0 0 / 0.11);
 
@@ -64,6 +65,7 @@
     --success: #5CD08A;
     --success-soft: #1E3527;
     --focus: #86ACFF;
+    --chart: #5A86E8;
     --subtle-hover: rgb(255 255 255 / 0.08);
     --subtle-pressed: rgb(255 255 255 / 0.14);
     color-scheme: dark;
@@ -91,6 +93,7 @@
   --success: #5CD08A;
   --success-soft: #1E3527;
   --focus: #86ACFF;
+  --chart: #5A86E8;
   --subtle-hover: rgb(255 255 255 / 0.08);
   --subtle-pressed: rgb(255 255 255 / 0.14);
   color-scheme: dark;

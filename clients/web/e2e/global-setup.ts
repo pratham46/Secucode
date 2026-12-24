@@ -43,7 +43,7 @@ export default async function globalSetup() {
     Evidence__Root: mkdtempSync(join(tmpdir(), 'secucode-e2e-evidence-')),
   };
   const build = process.env.E2E_NO_BUILD ? '--no-build ' : '';
-  execSync(`dotnet run --project "${project}" ${build}--no-launch-profile -- seed`, { env, stdio: 'inherit' });
+  execSync(`dotnet run --project "${project}" ${build}--no-launch-profile -- ${process.env.E2E_SEED ?? 'seed'}`, { env, stdio: 'inherit' });
   // Run the built DLL directly so killing it stops the API (dotnet run would leave a child process behind).
   const api = spawn('dotnet', [join(project, 'bin', 'Debug', 'net8.0', 'Secucode.Api.dll')], { env, cwd: project, stdio: 'inherit' });
   await waitFor('the API', async () => (await fetch(`${API_URL}/api/health`)).ok);

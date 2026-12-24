@@ -7,12 +7,13 @@ const ACTIONS: Record<string, string> = {
   'exam.create': 'Created the exam', 'exam.update': 'Changed the exam', 'exam.set_active': 'Switched the exam on or off', 'exam.delete': 'Deleted the exam',
   'exam.extend': 'Gave everyone more time in', 'exam.reschedule': 'Rescheduled the exam', 'exam.regrade': 'Asked for new marks in',
   'exam.publish_results': 'Published the results of', 'exam.unpublish_results': 'Took back the results of',
-  'user.create': 'Added the account of', 'user.import': 'Imported the account of', 'user.update': 'Changed the account of', 'user.deactivate': 'Deactivated the account of',
+  'user.create': 'Added the account of', 'user.update': 'Changed the account of', 'user.deactivate': 'Deactivated the account of',
   'user.reset_password': 'Reset the password of', 'user.reset_pin': 'Reset the PIN of', 'assignment.create': 'Gave a role to',
   'assignment.update': 'Changed a role of', 'assignment.delete': 'Removed a role from',
   'role.create': 'Created the role', 'role.update': 'Changed the role', 'role.delete': 'Deleted the role', 'role.grants': 'Changed the permissions of the role',
   'settings.update': 'Changed the college settings',
-  'auth.login': 'Signed in', 'auth.login_failed': 'Failed sign-in as', 'auth.change_password': 'Changed their password', 'auth.change_pin': 'Changed their PIN',
+  'auth.login': 'Signed in', 'auth.login_failed': 'Failed sign-in as',
+  'user.change_password': 'Changed their password', 'user.change_pin': 'Changed their PIN', 'user.wrong_password': 'Entered a wrong current password',
 };
 const VERBS: Record<string, string> = { create: 'Added', update: 'Changed', delete: 'Deleted' };
 
@@ -35,7 +36,7 @@ const nameIn = (json: string | null) => {
 export function describe(e: AuditEntryDto): { action: string; subject: string } {
   const verb = VERBS[e.action.split('.')[1]];
   const action = ACTIONS[e.action] ?? (verb && ONE[e.entityType] ? `${verb} the ${ONE[e.entityType]}` : words(e.action));
-  if (['settings.update', 'auth.login', 'auth.change_password', 'auth.change_pin'].includes(e.action)) return { action, subject: '' };
+  if (['settings.update', 'auth.login', 'user.change_password', 'user.change_pin', 'user.wrong_password'].includes(e.action)) return { action, subject: '' };
   const subject = e.entityName ?? (e.entityType === 'Exam' ? e.examTitle : null) ?? nameIn(e.afterJson) ?? nameIn(e.beforeJson) ?? e.entityId;
   return { action, subject };
 }
