@@ -128,3 +128,56 @@ export function DataTable<T>({ rows, columns, rowKey, empty, caption }:
     </div>
   );
 }
+
+// Views of one page. The caller keeps the selected key (usually in the URL's ?tab=).
+export function Tabs<K extends string>({ label, tabs, value, onChange }: { label: string; tabs: { key: K; label: string }[]; value: K; onChange(key: K): void }) {
+  return (
+    <div className="tabs" role="tablist" aria-label={label}
+      onKeyDown={e => {
+        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        const next = (tabs.findIndex(t => t.key === value) + step + tabs.length) % tabs.length;
+        onChange(tabs[next].key);
+        (e.currentTarget.children[next] as HTMLElement).focus();
+      }}>
+      {tabs.map(t => (
+        <button key={t.key} type="button" role="tab" className="tab" aria-selected={t.key === value} tabIndex={t.key === value ? 0 : -1} onClick={() => onChange(t.key)}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage(page: number): void }) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if (pages === 1) return null;
+  return (
+    <nav className="row pager" aria-label="Pages">
+      <Button disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
+      <span className="secondary">Page {page} of {pages} · {total} in total</span>
+      <Button disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</Button>
+    </nav>
+  );
+}
+
+// One headline number.
+export function Stat({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'success' | 'warning' | 'danger' }) {
+  return (
+    <div className="stat">
+      <span className="stat-label">{label}</span>
+      <strong className="stat-value" data-tone={tone}>{value}</strong>
+      {note && <span className="stat-note">{note}</span>}
+    </div>
+  );
+}
+
+export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="empty-state">
+      <strong>{title}</strong>
+      {children && <p className="secondary">{children}</p>}
+      {action}
+    </div>
+  );
+}

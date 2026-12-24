@@ -7,7 +7,11 @@ export type Capability =
   | 'ManageSettings' | 'ManageMasters' | 'ManageRoles' | 'AssignRoles' | 'ManageUsers'
   | 'CreateExams' | 'ManageExams'
   | 'ResetAttempts' | 'ReopenAttempts' | 'ExtendTime' | 'EditQuestionsAfterAttempts'
-  | 'ViewResults' | 'ViewEvidence' | 'ViewAudit';
+  | 'ViewResults' | 'ViewEvidence' | 'ViewAudit'
+  | 'ManageQuestionBank' | 'GradeAttempts' | 'PublishResults';
+export type Difficulty = 'Easy' | 'Medium' | 'Hard';
+export type NotificationKind =
+  | 'ExamScheduled' | 'ExamRescheduled' | 'ExamCancelled' | 'ResultsPublished' | 'TimeExtended' | 'AttemptReset' | 'AttemptReopened';
 export type AttemptEventType =
   | 'FaceMissing' | 'MultipleFaces' | 'FaceMismatch' | 'FocusLost' | 'Minimized' | 'TabHidden' | 'FullscreenExited' | 'AudioUnavailable';
 export type EvidenceKind = 'ReferenceFace' | 'Webcam' | 'Screenshot' | 'Audio';
@@ -33,16 +37,19 @@ export interface EffectiveCapabilityDto { capability: Capability; reach: Reach; 
 export interface MeResponse { user: UserDto; capabilities: EffectiveCapabilityDto[] }
 export interface LoginResponse { accessToken: string; refreshToken: string; expiresAt: string; user: UserDto }
 
-export interface MasterDto { id: number; name: string }
+export interface MasterDto { id: number; name: string; capacity: number | null }
+export interface PageDto<T> { items: T[]; total: number; page: number; pageSize: number }
 
-export interface QuestionDto { id: number; text: string; sortOrder: number }
-export interface QuestionInput { id: number | null; text: string }
+export interface TestCaseDto { input: string; expected: string; isSample: boolean; weight: number }
+export interface QuestionDto { id: number; text: string; sortOrder: number; marks: number; testCases: TestCaseDto[] | null; bankQuestionId: number | null }
+export interface QuestionInput { id: number | null; text: string; marks: number; testCases: TestCaseDto[]; bankQuestionId: number | null }
 
 export interface ExamRequest {
   title: string; startsAt: string; endsAt: string; durationMinutes: number; mode: ExamMode; isActive: boolean;
   branchId: number; classId: number | null; batchId: number | null;
   allowQuestionEditAfterAttempts: boolean; allowAttemptReset: boolean; allowAttemptReopen: boolean; allowTimeExtension: boolean;
   questions: QuestionInput[];
+  subjectId: number | null; roomId: number | null; invigilatorId: number | null; passPercent: number;
 }
 
 export interface ExamDto {
@@ -50,11 +57,12 @@ export interface ExamDto {
   branchId: number; classId: number | null; batchId: number | null; createdBy: number; createdByName: string;
   allowQuestionEditAfterAttempts: boolean; allowAttemptReset: boolean; allowAttemptReopen: boolean; allowTimeExtension: boolean;
   questions: QuestionDto[] | null;
+  subjectId: number | null; roomId: number | null; invigilatorId: number | null; passPercent: number; resultsPublishedAt: string | null;
 }
 
 export interface StudentExamDto {
   id: number; title: string; startsAt: string; endsAt: string; durationMinutes: number; mode: ExamMode;
-  inProgressAttemptId: number | null;
+  inProgressAttemptId: number | null; subjectName: string | null; roomName: string | null;
 }
 
 export interface AttemptDto {
@@ -65,11 +73,25 @@ export interface AttemptDto {
 
 export interface AttemptEventDto { id: number; type: AttemptEventType; occurredAt: string; detail: string | null; evidenceId: number | null }
 export interface EvidenceDto { id: number; kind: EvidenceKind; contentType: string; sizeBytes: number; createdAt: string }
-export interface AttemptDetailDto { attempt: AttemptDto; studentName: string; events: AttemptEventDto[]; evidence: EvidenceDto[] }
+// input/expected/actual/error are null when a student looks at a hidden test.
+export interface TestResultDto {
+  isSample: boolean; weight: number; passed: boolean; input: string | null; expected: string | null; actual: string | null; error: string | null;
+  timedOut: boolean; durationMs: number;
+}
+// marks = manualMarks ?? autoMarks. autoGradedAt null = the grader hasn't run yet.
+export interface GradeDto {
+  autoMarks: number | null; manualMarks: number | null; marks: number | null; maxMarks: number; comment: string | null;
+  results: TestResultDto[]; autoGradedAt: string | null; gradedByName: string | null;
+}
+export interface AttemptDetailDto {
+  attempt: AttemptDto; studentName: string; events: AttemptEventDto[]; evidence: EvidenceDto[];
+  samples: TestCaseDto[] | null; grade: GradeDto | null;
+}
 
 export interface AttemptSummaryDto {
   id: number; studentId: number; studentName: string; attemptNumber: number; status: AttemptStatus; client: ClientKind;
   startedAt: string; deadlineAt: string; submittedAt: string | null; strikes: number;
+  marks: number | null; maxMarks: number | null; lastSavedAt: string | null; lastEvent: AttemptEventType | null; lastEventAt: string | null;
 }
 
 export interface RunResult { stdout: string; stderr: string; exitCode: number; timedOut: boolean; durationMs: number }
@@ -77,6 +99,10 @@ export interface RunResult { stdout: string; stderr: string; exitCode: number; t
 export interface LiveAttemptMessage {
   attemptId: number; examId: number; studentId: number; status: AttemptStatus; deadlineAt: string; strikes: number;
   eventType: AttemptEventType | null;
+}
+
+export interface NotificationDto {
+  id: number; kind: NotificationKind; title: string; body: string; link: string | null; createdAt: string; readAt: string | null;
 }
 
 export interface ProblemDetails { status?: number; title?: string; detail?: string | null; errors?: Record<string, string[]> }

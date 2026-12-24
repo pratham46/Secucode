@@ -15,7 +15,9 @@ using Microsoft.OpenApi.Models;
 using Secucode.Api.Data;
 using Secucode.Api.Features.Runner;
 using Secucode.Api.Features.Attempts;
+using Secucode.Api.Features.Grading;
 using Secucode.Api.Features.Live;
+using Secucode.Api.Features.Notifications;
 
 namespace Secucode.Api;
 
@@ -106,11 +108,13 @@ public static class ServiceSetup
         });
         services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         services.AddSingleton<LiveNotifier>();
+        services.AddScoped<Notifier>();
         services.Configure<EvidenceOptions>(config.GetSection("Evidence"));
         services.AddSingleton<EvidenceStore>();
         services.Configure<AttemptOptions>(config.GetSection("Attempts"));
         services.AddSingleton<AutoCloseService>();
         services.AddHostedService(sp => sp.GetRequiredService<AutoCloseService>());
+        services.AddGrading(config);
         return services;
     }
 

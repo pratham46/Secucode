@@ -9,6 +9,8 @@ import { Badge, Button, DataTable, ErrorBar, Spinner, TextField, type Column } f
 import { Dialog } from '../../ui/Dialog';
 import { dateRangeDefaults, rangeQuery } from './examForm';
 
+const isLive = (e: ExamDto, now = Date.now()) => e.isActive && Date.parse(e.startsAt) <= now && now < Date.parse(e.endsAt);
+
 export function StaffExamList() {
   const { api } = useAuth();
   const session = useSession();
@@ -49,7 +51,13 @@ export function StaffExamList() {
       header: 'Actions',
       cell: e => (
         <div className="row">
-          {session.canViewResults(e) && <Button variant="subtle" onClick={() => navigate(`/exams/${e.id}/attempts`)}>Attempts</Button>}
+          {session.canViewResults(e) && (
+            <>
+              {isLive(e) && <Button variant="subtle" onClick={() => navigate(`/exams/${e.id}/live`)}>Live</Button>}
+              <Button variant="subtle" onClick={() => navigate(`/exams/${e.id}/attempts`)}>Attempts</Button>
+              <Button variant="subtle" onClick={() => navigate(`/exams/${e.id}/results`)}>Results</Button>
+            </>
+          )}
           {session.canManage(e) && (
             <>
               <Button variant="subtle" onClick={() => navigate(`/exams/${e.id}/edit`)}>Edit</Button>

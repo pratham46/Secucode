@@ -105,13 +105,19 @@ public static class AttemptEndpoints
 
     private static async Task<AttemptDetailDto> GetAsync(int id, AppDbContext db, Caller caller, TimeProvider time)
     {
-        var a = await db.Attempts.Include(x => x.Exam).Include(x => x.Student).Include(x => x.Events).Include(x => x.Evidence)
+        var a = await db.Attempts.Include(x => x.Exam).Include(x => x.Student).Include(x => x.Question).Include(x => x.Grade)
+            .Include(x => x.Events).Include(x => x.Evidence).AsSplitQuery()
             .AsNoTracking().SingleOrDefaultAsync(x => x.Id == id) ?? throw ApiException.NotFound("Attempt");
-        if (a.StudentId != caller.UserId && !await caller.CanOnExamAsync(Capability.ViewResults, a.Exam))
+        var own = a.StudentId == caller.UserId;
+        if (!own && !await caller.CanOnExamAsync(Capability.ViewResults, a.Exam))
             throw ApiException.NotFound("Attempt");
+        var grade = a.Grade is not null && (!own || a.Exam.ResultsPublishedAt is not null)
+            ? a.Grade.ToDto(await db.Users.Where(u => u.Id == a.Grade.GradedBy).Select(u => u.FullName).FirstOrDefaultAsync(), forStudent: own)
+            : null;
         return new AttemptDetailDto(a.ToDto(time.UtcNow()), a.Student.FullName,
             a.Events.OrderBy(e => e.OccurredAt).Select(e => e.ToDto()).ToList(),
-            a.Evidence.OrderBy(e => e.CreatedAt).Select(e => e.ToDto()).ToList());
+            a.Evidence.OrderBy(e => e.CreatedAt).Select(e => e.ToDto()).ToList(),
+            a.Question.TestCases.Where(t => t.IsSample).ToList(), grade);
     }
 
     private static async Task<IResult> SaveCodeAsync(int id, SaveCodeRequest req, AppDbContext db, Caller caller, TimeProvider time, LiveNotifier live)
@@ -190,7 +196,10 @@ public static class AttemptEndpoints
         await caller.RequireOnExamAsync(Capability.ViewResults, exam, "You can't view results for this exam.");
         return await db.Attempts.Where(a => a.ExamId == examId).OrderBy(a => a.StartedAt)
             .Select(a => new AttemptSummaryDto(a.Id, a.StudentId, a.Student.FullName, a.AttemptNumber, a.Status, a.Client,
-                a.StartedAt, a.DeadlineAt, a.SubmittedAt, a.Strikes))
+                a.StartedAt, a.DeadlineAt, a.SubmittedAt, a.Strikes,
+                a.Grade == null ? null : a.Grade.ManualMarks ?? a.Grade.AutoMarks, a.Grade == null ? null : a.Grade.MaxMarks, a.LastSavedAt,
+                a.Events.OrderByDescending(e => e.Id).Select(e => (AttemptEventType?)e.Type).FirstOrDefault(),
+                a.Events.OrderByDescending(e => e.Id).Select(e => (DateTime?)e.OccurredAt).FirstOrDefault()))
             .ToListAsync();
     }
 

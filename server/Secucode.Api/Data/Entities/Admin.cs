@@ -1,3 +1,5 @@
+using Secucode.Contracts;
+
 namespace Secucode.Api.Data.Entities;
 
 public class SystemSettings
@@ -9,6 +11,18 @@ public class SystemSettings
     public bool AllowTimeExtension { get; set; } = true;
     public DateTime UpdatedAt { get; set; }
     public int? UpdatedBy { get; set; }
+}
+
+public class Notification
+{
+    public long Id { get; set; }
+    public int UserId { get; set; }
+    public NotificationKind Kind { get; set; }
+    public string Title { get; set; } = "";
+    public string Body { get; set; } = "";
+    public string? Link { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? ReadAt { get; set; }
 }
 
 public class AuditEntry

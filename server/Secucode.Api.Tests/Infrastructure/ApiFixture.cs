@@ -12,6 +12,8 @@ public sealed class ApiFixture : IAsyncLifetime
         .WithImage("mysql:8.4")
         .WithUsername("root")
         .WithPassword("root")
+        .WithTmpfsMount("/var/lib/mysql") // throwaway data: memory instead of disk makes start-up and writes much faster
+        .WithCommand("--skip-log-bin", "--innodb-flush-log-at-trx-commit=0")
         .Build();
 
     public ApiFactory Factory { get; private set; } = null!;

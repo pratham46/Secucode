@@ -10,3 +10,4 @@ clients/web/test-results/
 clients/web/playwright-report/
 server/Secucode.Api/wwwroot/
 docs/
+.worktrees/

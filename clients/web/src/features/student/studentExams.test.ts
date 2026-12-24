@@ -6,7 +6,7 @@ import { examAction, inProgressId } from './studentExams';
 const now = Date.parse('2026-11-02T10:00:00Z');
 const exam = (over: Partial<StudentExamDto> = {}): StudentExamDto => ({
   id: 1, title: 'T', startsAt: '2026-11-02T10:00:00Z', endsAt: '2026-11-02T12:00:00Z', durationMinutes: 60,
-  mode: 'WebAllowed', inProgressAttemptId: null, ...over,
+  mode: 'WebAllowed', inProgressAttemptId: null, subjectName: null, roomName: null, ...over,
 });
 
 describe('examAction', () => {

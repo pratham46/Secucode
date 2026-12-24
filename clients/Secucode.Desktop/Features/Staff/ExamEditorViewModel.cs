@@ -16,6 +16,7 @@ public sealed class QuestionRow
 // Create or edit an exam. Staff type local times; the API gets UTC.
 public sealed class ExamEditorViewModel(ApiClient api, int? examId)
 {
+    private ExamDto? _loaded; // subject, room, invigilator and pass mark are edited on the web; keep them as they are
     private static readonly string[] TimeFormats = [@"h\:mm", @"hh\:mm"];
 
     public bool IsNew => examId is null;
@@ -56,7 +57,7 @@ public sealed class ExamEditorViewModel(ApiClient api, int? examId)
             return;
         }
 
-        var e = await api.ExamAsync(id);
+        var e = _loaded = await api.ExamAsync(id);
         Title = e.Title;
         (StartDate, StartTime) = Split(e.StartsAt);
         (EndDate, EndTime) = Split(e.EndsAt);
@@ -95,7 +96,8 @@ public sealed class ExamEditorViewModel(ApiClient api, int? examId)
             .Select(q => new QuestionInput(q.Id, q.Text.Trim())).ToList();
         return (new ExamRequest(Title.Trim(), ToUtc(StartDate.Value, start), ToUtc(EndDate.Value, end), minutes,
             AllowWeb ? ExamMode.WebAllowed : ExamMode.DesktopOnly, IsActive, branchId, Year?.Id, Batch?.Id,
-            AllowQuestionEditAfterAttempts, AllowAttemptReset, AllowAttemptReopen, AllowTimeExtension, questions), null);
+            AllowQuestionEditAfterAttempts, AllowAttemptReset, AllowAttemptReopen, AllowTimeExtension, questions,
+            _loaded?.SubjectId, _loaded?.RoomId, _loaded?.InvigilatorId, _loaded?.PassPercent ?? 40), null);
     }
 
     public Task<ExamDto> SaveAsync(ExamRequest request) =>

@@ -57,11 +57,14 @@ public static class ExamEndpoints
             .Where(e => e.IsActive && (e.EndsAt > now || allowanceExamIds.Contains(e.Id)))
             .OrderBy(e => e.StartsAt).ToListAsync();
 
+        var subjects = await db.Subjects.ToDictionaryAsync(s => s.Id, s => s.Name);
+        var rooms = await db.Rooms.ToDictionaryAsync(r => r.Id, r => r.Name);
         return exams
             .Where(e => e.Target.Contains(scope))
             .Where(e => !latest.TryGetValue(e.Id, out var a) || a.Status is AttemptStatus.InProgress or AttemptStatus.Voided)
             .Select(e => new StudentExamDto(e.Id, e.Title, e.StartsAt, e.EndsAt, e.DurationMinutes, e.Mode,
-                latest.TryGetValue(e.Id, out var a) && a.Status == AttemptStatus.InProgress ? a.Id : null))
+                latest.TryGetValue(e.Id, out var a) && a.Status == AttemptStatus.InProgress ? a.Id : null,
+                e.SubjectId is int s ? subjects.GetValueOrDefault(s) : null, e.RoomId is int r ? rooms.GetValueOrDefault(r) : null))
             .ToList();
     }
 
@@ -83,7 +86,9 @@ public static class ExamEndpoints
         var userId = caller.UserId;
         var inProgress = await db.Attempts.Where(a => a.ExamId == id && a.StudentId == userId && a.Status == AttemptStatus.InProgress)
             .Select(a => (int?)a.Id).FirstOrDefaultAsync();
-        return Results.Ok(new StudentExamDto(exam.Id, exam.Title, exam.StartsAt, exam.EndsAt, exam.DurationMinutes, exam.Mode, inProgress));
+        return Results.Ok(new StudentExamDto(exam.Id, exam.Title, exam.StartsAt, exam.EndsAt, exam.DurationMinutes, exam.Mode, inProgress,
+            await db.Subjects.Where(s => s.Id == exam.SubjectId).Select(s => s.Name).FirstOrDefaultAsync(),
+            await db.Rooms.Where(r => r.Id == exam.RoomId).Select(r => r.Name).FirstOrDefaultAsync()));
     }
 
     private static async Task<IResult> CreateAsync(ExamRequest req, AppDbContext db, Caller caller, AuditWriter audit, TimeProvider time)
@@ -91,11 +96,12 @@ public static class ExamEndpoints
         var input = Validate(req);
         await caller.RequireAsync(Capability.CreateExams, input.Target, "You can't create exams for that department, class or batch.");
         await EnsureTargetExistsAsync(db, input.Target);
+        await EnsureReferencesExistAsync(db, req);
 
         var exam = new Exam { CreatedBy = caller.UserId, CreatedAt = time.UtcNow() };
         Apply(exam, req, input);
         for (var i = 0; i < input.Questions.Count; i++)
-            exam.Questions.Add(new Question { Text = input.Questions[i].Text, SortOrder = i });
+            exam.Questions.Add(NewQuestion(input.Questions[i], i));
 
         await using var tx = await db.Database.BeginTransactionAsync();
         db.Exams.Add(exam);
@@ -118,6 +124,7 @@ public static class ExamEndpoints
                 throw ApiException.Forbidden("You can't move this exam to that department, class or batch.");
             await EnsureTargetExistsAsync(db, input.Target);
         }
+        await EnsureReferencesExistAsync(db, req);
 
         var usedQuestionIds = (await db.Attempts.Where(a => a.ExamId == id).Select(a => a.QuestionId).Distinct().ToListAsync()).ToHashSet();
         if (usedQuestionIds.Count > 0 && QuestionsChanged(exam, input.Questions))
@@ -169,14 +176,18 @@ public static class ExamEndpoints
         var ends = ToUtc(req.EndsAt);
         var target = new Scope(req.BranchId, req.ClassId, req.BatchId);
 
-        new Validator()
-            .Rule(!string.IsNullOrWhiteSpace(req.Title) && req.Title.Trim().Length <= 255, "title", "Title is required (up to 255 characters).")
+        var v = new Validator();
+        foreach (var q in questions)
+            v.TestCaseRules(q.TestCases, "questions");
+        v.Rule(!string.IsNullOrWhiteSpace(req.Title) && req.Title.Trim().Length <= 255, "title", "Title is required (up to 255 characters).")
             .Rule(ends > starts, "endsAt", "The exam must end after it starts.")
             .Rule(req.DurationMinutes is >= 1 and <= 1440, "durationMinutes", "Duration must be between 1 and 1440 minutes.")
             .Rule(target.IsValidShape, "batchId", "A batch needs a class.")
             .Rule(Enum.IsDefined(req.Mode), "mode", "Unknown exam mode.")
             .Rule(questions.Count > 0, "questions", "Add at least one question.")
             .Rule(questions.All(q => q.Text.Length <= 10_000), "questions", "Each question can be up to 10,000 characters.")
+            .Rule(questions.All(q => q.Marks is null or (>= 1 and <= TestCases.MaxMarks)), "questions", $"Marks must be between 1 and {TestCases.MaxMarks}.")
+            .Rule(req.PassPercent is >= 0 and <= 100, "passPercent", "The pass mark must be between 0 and 100 percent.")
             .ThrowIfInvalid();
         return new ValidExam(starts, ends, target, questions);
     }
@@ -199,12 +210,24 @@ public static class ExamEndpoints
         exam.AllowAttemptReset = req.AllowAttemptReset;
         exam.AllowAttemptReopen = req.AllowAttemptReopen;
         exam.AllowTimeExtension = req.AllowTimeExtension;
+        exam.SubjectId = req.SubjectId;
+        exam.RoomId = req.RoomId;
+        exam.InvigilatorId = req.InvigilatorId;
+        exam.PassPercent = req.PassPercent;
     }
+
+    private static Question NewQuestion(QuestionInput q, int order) => new()
+    {
+        Text = q.Text, SortOrder = order, Marks = q.Marks ?? Question.DefaultMarks,
+        TestCases = TestCases.Clean(q.TestCases ?? []), BankQuestionId = q.BankQuestionId,
+    };
 
     private static bool QuestionsChanged(Exam exam, List<QuestionInput> inputs)
     {
         var current = exam.Questions.Where(q => !q.IsDeleted).OrderBy(q => q.SortOrder).ToList();
-        return current.Count != inputs.Count || current.Where((q, i) => inputs[i].Id != q.Id || inputs[i].Text != q.Text).Any();
+        return current.Count != inputs.Count || current.Where((q, i) => inputs[i].Id != q.Id || inputs[i].Text != q.Text
+            || (inputs[i].Marks ?? q.Marks) != q.Marks
+            || (inputs[i].TestCases is { } tests && !TestCases.Clean(tests).SequenceEqual(q.TestCases))).Any();
     }
 
     // Matches inputs to existing questions by id; questions given to an attempt are soft-deleted, never removed.
@@ -218,11 +241,14 @@ public static class ExamEndpoints
             {
                 q.Text = inputs[i].Text;
                 q.SortOrder = i;
+                q.Marks = inputs[i].Marks ?? q.Marks;
+                if (inputs[i].TestCases is { } tests)
+                    q.TestCases = TestCases.Clean(tests);
                 kept.Add(qid);
             }
             else
             {
-                exam.Questions.Add(new Question { Text = inputs[i].Text, SortOrder = i });
+                exam.Questions.Add(NewQuestion(inputs[i], i));
             }
         }
         foreach (var q in live.Values.Where(q => !kept.Contains(q.Id)))
@@ -242,4 +268,18 @@ public static class ExamEndpoints
         if (s.BatchId is int t) v.Rule(await db.Batches.AnyAsync(x => x.Id == t), "batchId", "That batch doesn't exist.");
         v.ThrowIfInvalid();
     }
+
+    private static async Task EnsureReferencesExistAsync(AppDbContext db, ExamRequest req)
+    {
+        var v = new Validator();
+        if (req.SubjectId is int s) v.Rule(await db.Subjects.AnyAsync(x => x.Id == s), "subjectId", "That subject doesn't exist.");
+        if (req.RoomId is int r) v.Rule(await db.Rooms.AnyAsync(x => x.Id == r), "roomId", "That room doesn't exist.");
+        if (req.InvigilatorId is int i) v.Rule(await IsStaffMemberAsync(db, i), "invigilatorId", "The invigilator must be an active staff member.");
+        var bankIds = (req.Questions ?? []).Where(q => q.BankQuestionId is not null).Select(q => q.BankQuestionId!.Value).Distinct().ToList();
+        if (bankIds.Count > 0) v.Rule(await db.BankQuestions.CountAsync(q => bankIds.Contains(q.Id)) == bankIds.Count, "questions", "A question came from a bank question that no longer exists. Remove it and add it again.");
+        v.ThrowIfInvalid();
+    }
+
+    public static Task<bool> IsStaffMemberAsync(AppDbContext db, int userId) =>
+        db.Users.AnyAsync(u => u.Id == userId && u.IsActive && u.Assignments.Any(a => !a.Role.IsStudent));
 }

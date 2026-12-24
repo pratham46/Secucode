@@ -17,13 +17,15 @@ public static class ExamMapping
         e.Id, e.Title, e.StartsAt, e.EndsAt, e.DurationMinutes, e.Mode, e.IsActive, e.BranchId, e.ClassId, e.BatchId,
         e.CreatedBy, creatorName, e.AllowQuestionEditAfterAttempts, e.AllowAttemptReset, e.AllowAttemptReopen, e.AllowTimeExtension,
         includeQuestions
-            ? e.Questions.Where(q => !q.IsDeleted).OrderBy(q => q.SortOrder).Select(q => new QuestionDto(q.Id, q.Text, q.SortOrder)).ToList()
-            : null);
+            ? e.Questions.Where(q => !q.IsDeleted).OrderBy(q => q.SortOrder).Select(q => new QuestionDto(q.Id, q.Text, q.SortOrder, q.Marks, q.TestCases, q.BankQuestionId)).ToList()
+            : null,
+        e.SubjectId, e.RoomId, e.InvigilatorId, e.PassPercent, e.ResultsPublishedAt);
 
     public static object Snapshot(Exam e) => new
     {
         e.Title, e.StartsAt, e.EndsAt, e.DurationMinutes, e.Mode, e.IsActive, e.BranchId, e.ClassId, e.BatchId,
         e.AllowQuestionEditAfterAttempts, e.AllowAttemptReset, e.AllowAttemptReopen, e.AllowTimeExtension,
-        Questions = e.Questions.Where(q => !q.IsDeleted).OrderBy(q => q.SortOrder).Select(q => q.Text).ToList(),
+        e.SubjectId, e.RoomId, e.InvigilatorId, e.PassPercent,
+        Questions = e.Questions.Where(q => !q.IsDeleted).OrderBy(q => q.SortOrder).Select(q => new { q.Text, q.Marks, Tests = q.TestCases.Count }).ToList(),
     };
 }

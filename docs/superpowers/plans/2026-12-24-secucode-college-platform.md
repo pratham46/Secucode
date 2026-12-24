@@ -1,0 +1,30 @@
+# SecuCode College Platform: plan and progress
+
+Spec: `docs/superpowers/specs/2026-12-24-secucode-college-platform-design.md`. Integration branch: `feature/college-platform` (local; not pushed).
+
+**To resume after a cut:** read this file, then `git log --oneline feature/college-platform` and `git worktree list`. A part whose box is empty may have commits on its own branch `part/<name>`; look at `git log feature/college-platform..part/<name>` and carry on from there.
+
+## Foundation
+- [x] Contracts, entities, `CollegePlatform` migration (upgrades existing databases), permissions, `Notifier`, masters for subjects and rooms
+- [x] Web types, menu, routes and stub pages, shared UI, exam editor split; desktop editor keeps web-only fields
+- [x] `scripts/test-api.sh` (sharded API tests)
+
+## Wave 1 (parallel worktrees)
+- [ ] A Admin (`part/admin`)
+- [ ] B Schedule (`part/schedule`)
+- [ ] C Question bank (`part/questions`)
+- [ ] D Grading and results (`part/grading`)
+- [ ] Merge, full tests, browser check, review, fixes
+
+## Wave 2
+- [ ] E Supervision (`part/supervision`)
+- [ ] F Students and notifications (`part/students`)
+- [ ] G Analytics, home, demo college (`part/analytics`)
+- [ ] H Operations and desktop (`part/ops`)
+- [ ] Merge, full tests, browser check, review, fixes
+
+## Finish
+- [ ] End-to-end test of the whole cycle, screenshots light and dark
+- [ ] README, final review, summary for the user (push and PR are the user's call)
+
+## Notes

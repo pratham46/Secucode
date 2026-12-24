@@ -18,15 +18,15 @@ public sealed class PermissionTests(ApiFixture api)
     {
         [RoleNames.SuperAdmin] = Enum.GetValues<Capability>(),
         [RoleNames.Principal] = Enum.GetValues<Capability>().Except([ManageSettings, ManageMasters, ManageRoles]).ToArray(),
-        [RoleNames.ExamController] = [CreateExams, ManageExams, ResetAttempts, ReopenAttempts, ExtendTime, EditQuestionsAfterAttempts, ViewResults, ViewEvidence, ViewAudit],
-        [RoleNames.Hod] = [ManageUsers, AssignRoles, CreateExams, ManageExams, ResetAttempts, ReopenAttempts, ExtendTime, EditQuestionsAfterAttempts, ViewResults, ViewEvidence, ViewAudit],
-        [RoleNames.SubHod] = [ManageUsers, CreateExams, ManageExams, ResetAttempts, ReopenAttempts, ExtendTime, EditQuestionsAfterAttempts, ViewResults, ViewEvidence, ViewAudit],
+        [RoleNames.ExamController] = [CreateExams, ManageExams, ResetAttempts, ReopenAttempts, ExtendTime, EditQuestionsAfterAttempts, ViewResults, ViewEvidence, ViewAudit, ManageQuestionBank, GradeAttempts, PublishResults],
+        [RoleNames.Hod] = [ManageUsers, AssignRoles, CreateExams, ManageExams, ResetAttempts, ReopenAttempts, ExtendTime, EditQuestionsAfterAttempts, ViewResults, ViewEvidence, ViewAudit, ManageQuestionBank, GradeAttempts, PublishResults],
+        [RoleNames.SubHod] = [ManageUsers, CreateExams, ManageExams, ResetAttempts, ReopenAttempts, ExtendTime, EditQuestionsAfterAttempts, ViewResults, ViewEvidence, ViewAudit, ManageQuestionBank, GradeAttempts, PublishResults],
         [RoleNames.ClassCoordinator] = [ManageUsers, CreateExams, ResetAttempts, ReopenAttempts, ExtendTime, ViewResults, ViewEvidence],
         [RoleNames.Faculty] = [CreateExams],
         [RoleNames.Student] = [],
     };
 
-    private static readonly Capability[] FacultyOwnOnly = [ResetAttempts, ReopenAttempts, ExtendTime, EditQuestionsAfterAttempts, ViewResults, ViewEvidence, ViewAudit];
+    private static readonly Capability[] FacultyOwnOnly = [ResetAttempts, ReopenAttempts, ExtendTime, EditQuestionsAfterAttempts, ViewResults, ViewEvidence, ViewAudit, ManageQuestionBank, GradeAttempts, PublishResults];
 
     [Fact]
     public async Task Default_roles_grant_exactly_the_spec_capabilities_inside_their_scope_only()

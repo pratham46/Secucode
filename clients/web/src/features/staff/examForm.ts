@@ -1,6 +1,6 @@
-import type { ExamDto, ExamMode, ExamRequest } from '../../api/types';
+import type { ExamDto, ExamMode, ExamRequest, TestCaseDto } from '../../api/types';
 
-export interface QuestionDraft { key: string; id: number | null; text: string }
+export interface QuestionDraft { key: string; id: number | null; text: string; marks: string; testCases: TestCaseDto[]; bankQuestionId: number | null }
 
 // Form state is strings (what the inputs hold); toRequest converts once, on save.
 export interface ExamForm {
@@ -13,6 +13,10 @@ export interface ExamForm {
   branchId: string;
   classId: string;
   batchId: string;
+  subjectId: string;
+  roomId: string;
+  invigilatorId: string;
+  passPercent: string;
   allowQuestionEditAfterAttempts: boolean;
   allowAttemptReset: boolean;
   allowAttemptReopen: boolean;
@@ -33,7 +37,8 @@ export function toLocalInput(iso: string): string {
 export const fromLocalInput = (value: string) => new Date(value).toISOString();
 
 let nextKey = 0;
-export const newQuestion = (text = '', id: number | null = null): QuestionDraft => ({ key: `q${nextKey++}`, id, text });
+export const newQuestion = (text = '', id: number | null = null, more: Partial<QuestionDraft> = {}): QuestionDraft =>
+  ({ key: `q${nextKey++}`, id, text, marks: '10', testCases: [], bankQuestionId: null, ...more });
 
 export function emptyForm(now = new Date()): ExamForm {
   const start = new Date(now);
@@ -43,6 +48,7 @@ export function emptyForm(now = new Date()): ExamForm {
   return {
     title: '', startsAt: toLocalInput(start.toISOString()), endsAt: toLocalInput(end.toISOString()), durationMinutes: '60',
     mode: 'DesktopOnly', isActive: true, branchId: '', classId: '', batchId: '',
+    subjectId: '', roomId: '', invigilatorId: '', passPercent: '40',
     allowQuestionEditAfterAttempts: true, allowAttemptReset: true, allowAttemptReopen: true, allowTimeExtension: true,
     questions: [newQuestion()],
   };
@@ -54,9 +60,10 @@ export function formFromExam(e: ExamDto): ExamForm {
   return {
     title: e.title, startsAt: toLocalInput(e.startsAt), endsAt: toLocalInput(e.endsAt), durationMinutes: String(e.durationMinutes),
     mode: e.mode, isActive: e.isActive, branchId: String(e.branchId), classId: idText(e.classId), batchId: idText(e.batchId),
+    subjectId: idText(e.subjectId), roomId: idText(e.roomId), invigilatorId: idText(e.invigilatorId), passPercent: String(e.passPercent),
     allowQuestionEditAfterAttempts: e.allowQuestionEditAfterAttempts, allowAttemptReset: e.allowAttemptReset,
     allowAttemptReopen: e.allowAttemptReopen, allowTimeExtension: e.allowTimeExtension,
-    questions: [...(e.questions ?? [])].sort((a, b) => a.sortOrder - b.sortOrder).map(q => newQuestion(q.text, q.id)),
+    questions: [...(e.questions ?? [])].sort((a, b) => a.sortOrder - b.sortOrder).map(q => newQuestion(q.text, q.id, { marks: String(q.marks), testCases: q.testCases ?? [], bankQuestionId: q.bankQuestionId })),
   };
 }
 
@@ -67,8 +74,13 @@ export function validate(f: ExamForm): FormErrors {
   else if (new Date(f.endsAt) <= new Date(f.startsAt)) errors.endsAt = 'The end must be after the start.';
   const minutes = Number(f.durationMinutes);
   if (!Number.isInteger(minutes) || minutes <= 0) errors.durationMinutes = 'Enter a whole number of minutes above 0.';
+  const pass = Number(f.passPercent);
+  if (f.passPercent.trim() === '' || !Number.isInteger(pass) || pass < 0 || pass > 100) errors.passPercent = 'Enter a whole number from 0 to 100.';
   if (!f.branchId) errors.branchId = 'Choose a department.';
-  if (!f.questions.some(q => q.text.trim())) errors.questions = 'Add at least one question.';
+  const filled = f.questions.filter(q => q.text.trim());
+  if (filled.length === 0) errors.questions = 'Add at least one question.';
+  else if (filled.some(q => !(Number.isInteger(Number(q.marks)) && Number(q.marks) >= 1))) errors.questions = 'Marks must be whole numbers above 0.';
+  else if (filled.some(q => q.testCases.some(t => !t.expected.trim()))) errors.questions = 'Every test case needs an expected output.';
   return errors;
 }
 
@@ -79,9 +91,12 @@ export function toRequest(f: ExamForm): ExamRequest {
     title: f.title.trim(), startsAt: fromLocalInput(f.startsAt), endsAt: fromLocalInput(f.endsAt),
     durationMinutes: Number(f.durationMinutes), mode: f.mode, isActive: f.isActive,
     branchId: Number(f.branchId), classId: optionalId(f.classId), batchId: optionalId(f.batchId),
+    subjectId: optionalId(f.subjectId), roomId: optionalId(f.roomId), invigilatorId: optionalId(f.invigilatorId), passPercent: Number(f.passPercent),
     allowQuestionEditAfterAttempts: f.allowQuestionEditAfterAttempts, allowAttemptReset: f.allowAttemptReset,
     allowAttemptReopen: f.allowAttemptReopen, allowTimeExtension: f.allowTimeExtension,
-    questions: f.questions.filter(q => q.text.trim()).map(q => ({ id: q.id, text: q.text.trim() })),
+    questions: f.questions.filter(q => q.text.trim()).map(q => ({
+      id: q.id, text: q.text.trim(), marks: Number(q.marks), testCases: q.testCases, bankQuestionId: q.bankQuestionId,
+    })),
   };
 }
 

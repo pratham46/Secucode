@@ -209,6 +209,61 @@ namespace Secucode.Api.Data.Migrations
                     b.ToTable("audit_log", (string)null);
                 });
 
+            modelBuilder.Entity("Secucode.Api.Data.Entities.BankQuestion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Difficulty")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<int>("Marks")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SubjectId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TestCases")
+                        .IsRequired()
+                        .HasColumnType("mediumtext");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("SubjectId");
+
+                    b.ToTable("bank_questions", (string)null);
+                });
+
             modelBuilder.Entity("Secucode.Api.Data.Entities.Batch", b =>
                 {
                     b.Property<int>("Id")
@@ -331,6 +386,9 @@ namespace Secucode.Api.Data.Migrations
                     b.Property<DateTime>("EndsAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int?>("InvigilatorId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("tinyint(1)");
 
@@ -339,8 +397,23 @@ namespace Secucode.Api.Data.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("varchar(16)");
 
+                    b.Property<int>("PassPercent")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ResultsPublishedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("ResultsPublishedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RoomId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("StartsAt")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("SubjectId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -357,9 +430,96 @@ namespace Secucode.Api.Data.Migrations
 
                     b.HasIndex("CreatedBy");
 
+                    b.HasIndex("InvigilatorId");
+
+                    b.HasIndex("RoomId");
+
                     b.HasIndex("StartsAt");
 
+                    b.HasIndex("SubjectId");
+
                     b.ToTable("exams", (string)null);
+                });
+
+            modelBuilder.Entity("Secucode.Api.Data.Entities.Grade", b =>
+                {
+                    b.Property<int>("AttemptId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("AutoGradedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<decimal?>("AutoMarks")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<DateTime?>("GradedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("GradedBy")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("ManualMarks")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<int>("MaxMarks")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Results")
+                        .IsRequired()
+                        .HasColumnType("mediumtext");
+
+                    b.HasKey("AttemptId");
+
+                    b.ToTable("grades", (string)null);
+                });
+
+            modelBuilder.Entity("Secucode.Api.Data.Entities.Notification", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Link")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("notifications", (string)null);
                 });
 
             modelBuilder.Entity("Secucode.Api.Data.Entities.Question", b =>
@@ -370,20 +530,32 @@ namespace Secucode.Api.Data.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("BankQuestionId")
+                        .HasColumnType("int");
+
                     b.Property<int>("ExamId")
                         .HasColumnType("int");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<int>("Marks")
+                        .HasColumnType("int");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
+
+                    b.Property<string>("TestCases")
+                        .IsRequired()
+                        .HasColumnType("mediumtext");
 
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BankQuestionId");
 
                     b.HasIndex("ExamId");
 
@@ -544,6 +716,30 @@ namespace Secucode.Api.Data.Migrations
                     b.ToTable("role_capabilities", (string)null);
                 });
 
+            modelBuilder.Entity("Secucode.Api.Data.Entities.Room", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("Capacity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("rooms", (string)null);
+                });
+
             modelBuilder.Entity("Secucode.Api.Data.Entities.SchoolClass", b =>
                 {
                     b.Property<int>("Id")
@@ -563,6 +759,27 @@ namespace Secucode.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("classes", (string)null);
+                });
+
+            modelBuilder.Entity("Secucode.Api.Data.Entities.Subject", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("subjects", (string)null);
                 });
 
             modelBuilder.Entity("Secucode.Api.Data.Entities.SystemSettings", b =>
@@ -646,7 +863,7 @@ namespace Secucode.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Secucode.Api.Data.Entities.Question", null)
+                    b.HasOne("Secucode.Api.Data.Entities.Question", "Question")
                         .WithMany()
                         .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -660,6 +877,8 @@ namespace Secucode.Api.Data.Migrations
 
                     b.Navigation("Exam");
 
+                    b.Navigation("Question");
+
                     b.Navigation("Student");
                 });
 
@@ -670,6 +889,26 @@ namespace Secucode.Api.Data.Migrations
                         .HasForeignKey("AttemptId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Secucode.Api.Data.Entities.BankQuestion", b =>
+                {
+                    b.HasOne("Secucode.Api.Data.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Secucode.Api.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Secucode.Api.Data.Entities.Subject", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Secucode.Api.Data.Entities.EvidenceFile", b =>
@@ -704,10 +943,48 @@ namespace Secucode.Api.Data.Migrations
                         .HasForeignKey("CreatedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Secucode.Api.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("InvigilatorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Secucode.Api.Data.Entities.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Secucode.Api.Data.Entities.Subject", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Secucode.Api.Data.Entities.Grade", b =>
+                {
+                    b.HasOne("Secucode.Api.Data.Entities.Attempt", null)
+                        .WithOne("Grade")
+                        .HasForeignKey("Secucode.Api.Data.Entities.Grade", "AttemptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Secucode.Api.Data.Entities.Notification", b =>
+                {
+                    b.HasOne("Secucode.Api.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Secucode.Api.Data.Entities.Question", b =>
                 {
+                    b.HasOne("Secucode.Api.Data.Entities.BankQuestion", null)
+                        .WithMany()
+                        .HasForeignKey("BankQuestionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Secucode.Api.Data.Entities.Exam", null)
                         .WithMany("Questions")
                         .HasForeignKey("ExamId")
@@ -779,6 +1056,8 @@ namespace Secucode.Api.Data.Migrations
                     b.Navigation("Events");
 
                     b.Navigation("Evidence");
+
+                    b.Navigation("Grade");
                 });
 
             modelBuilder.Entity("Secucode.Api.Data.Entities.Exam", b =>

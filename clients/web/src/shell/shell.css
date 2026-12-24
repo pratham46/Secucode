@@ -6,9 +6,10 @@
 }
 .brand { display: flex; align-items: center; gap: 8px; min-height: 40px; }
 .brand-name { font-weight: 600; font-size: 16px; white-space: nowrap; }
-.nav { position: relative; display: grid; gap: 2px; }
+.nav { position: relative; display: grid; gap: 2px; overflow-y: auto; }
+.nav-title { padding: 12px 10px 4px; font-size: var(--fs-caption); color: var(--text-secondary); }
 .nav-item {
-  position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 10px;
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; flex: none; padding: 0 10px;
   border-radius: var(--radius); color: var(--text-primary); text-decoration: none; white-space: nowrap;
   transition: background-color var(--dur-fast);
 }

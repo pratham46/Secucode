@@ -14,6 +14,10 @@ public static class Seeder
         var now = time.UtcNow();
         if (!await db.Roles.AnyAsync())
             db.Roles.AddRange(DefaultRoles.Create(now));
+        else // Super Admin holds every capability, including ones added by an upgrade
+            foreach (var role in await db.Roles.Include(r => r.Capabilities).Where(r => r.IsSystem).ToListAsync())
+                foreach (var cap in Enum.GetValues<Capability>().Except(role.Capabilities.Select(c => c.Capability)).ToList())
+                    role.Capabilities.Add(new RoleCapability { Capability = cap, Reach = Reach.InScope });
         if (!await db.SystemSettings.AnyAsync())
             db.SystemSettings.Add(new SystemSettings { Id = 1, UpdatedAt = now });
         await db.SaveChangesAsync();
