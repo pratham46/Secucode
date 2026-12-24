@@ -61,6 +61,7 @@ public static class ScheduleEndpoints
         await caller.RequireOnExamAsync(Capability.ManageExams, exam, "You can't reschedule this exam.");
 
         var before = Slot(exam);
+        var news = Notifier.News(exam);
         exam.StartsAt = ExamEndpoints.ToUtc(req.StartsAt);
         exam.EndsAt = ExamEndpoints.ToUtc(req.EndsAt);
         exam.RoomId = req.RoomId;
@@ -73,14 +74,7 @@ public static class ScheduleEndpoints
             throw ApiException.Conflict("Students have already started this exam, so it can't be moved.");
 
         audit.Record(caller.UserId, "exam.reschedule", "Exam", id, before, Slot(exam), string.IsNullOrWhiteSpace(req.Reason) ? null : req.Reason.Trim(), id, exam.BranchId);
-        // The text can't name the time: the server doesn't know the students' time zone.
-        var news = new List<string>();
-        if ((exam.StartsAt, exam.EndsAt) != (before.StartsAt, before.EndsAt))
-            news.Add("Open your exams to see the new time.");
-        if (exam.RoomId != before.RoomId)
-            news.Add(exam.RoomId is null ? "It no longer has a room." : $"The room is now {await db.Rooms.Where(r => r.Id == exam.RoomId).Select(r => r.Name).SingleAsync()}.");
-        if (news.Count > 0 && exam.IsActive) // students can't see an inactive exam, and don't care who invigilates
-            notifier.Add(await notifier.StudentsInAsync(exam.Target), NotificationKind.ExamRescheduled, $"“{exam.Title}” has been rescheduled", string.Join(' ', news), "/exams");
+        await notifier.AddExamChangeAsync(news, Notifier.News(exam));
         await db.SaveChangesAsync();
         await notifier.PushAsync();
         return (await ToDtosAsync(db, caller, db.Exams.Where(e => e.Id == id))).Single();

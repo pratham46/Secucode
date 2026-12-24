@@ -36,7 +36,13 @@ public sealed class Notifier(AppDbContext db, TimeProvider time, IHubContext<Exa
         if (have.Except(had).ToList() is { Count: > 0 } added)
             Add(added, NotificationKind.ExamScheduled, $"New exam: {after!.Title}", "Its time and place are in your exam list.", "/exams");
         if (before is not null && after is not null && (before.StartsAt, before.EndsAt, before.RoomId) != (after.StartsAt, after.EndsAt, after.RoomId))
-            Add(have.Intersect(had), NotificationKind.ExamRescheduled, $"{after.Title} has a new time or place", "Check your exam list.", "/exams");
+        {
+            var moved = (before.StartsAt, before.EndsAt) != (after.StartsAt, after.EndsAt);
+            var place = before.RoomId == after.RoomId ? null
+                : await db.Rooms.Where(r => r.Id == after.RoomId).Select(r => $"The room is now {r.Name}.").SingleOrDefaultAsync() ?? "It no longer has a room.";
+            Add(have.Intersect(had), NotificationKind.ExamRescheduled, moved ? $"{after.Title} has a new time" : $"{after.Title} has a new room",
+                string.Join(' ', new[] { moved ? "The new time is in your exam list." : null, place }.OfType<string>()), "/exams");
+        }
         // Once someone has started, switching the exam off is housekeeping, not a cancellation.
         if (had.Except(have).ToList() is { Count: > 0 } dropped && !await db.Attempts.AnyAsync(a => a.ExamId == before!.Id))
             Add(dropped, NotificationKind.ExamCancelled, $"{before!.Title} is cancelled", "It is no longer in your exam list.", "/exams");
