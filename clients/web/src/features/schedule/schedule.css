@@ -1,7 +1,7 @@
 .schedule-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .schedule-period { flex: 1; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
 .schedule-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
-.schedule-body { transition: opacity var(--dur-page); }
+.schedule-body { min-width: 0; transition: opacity var(--dur-page); }
 .schedule-body[data-loading="true"] { opacity: 0.6; }
 a.btn { text-decoration: none; }
 
@@ -25,15 +25,17 @@ a.btn { text-decoration: none; }
 .exam-block {
   position: absolute; top: calc(var(--at) * var(--hour) + 1px); height: calc(var(--span) * var(--hour) - 3px);
   left: calc(var(--lane) / var(--lanes) * 100% + 2px); width: calc(100% / var(--lanes) - 4px);
-  display: flex; flex-direction: column; gap: 1px; padding: 4px 7px; overflow: hidden; text-align: left;
+  display: flex; flex-flow: column wrap; align-content: flex-start; padding: 3px 7px; /* a line that doesn't fit wraps out of sight instead of being cut in half */
+  overflow: hidden; text-align: left;
   border: 1px solid transparent; border-radius: 6px; background: var(--accent-soft); color: var(--text-primary);
   font: var(--fs-caption) / 1.35 var(--font); cursor: pointer; scroll-margin: 52px 8px 8px 68px;
   transition: border-color var(--dur-fast);
 }
-.exam-block > * { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.exam-block strong { font-weight: 600; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.exam-block > * { flex: none; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exam-block strong { font-weight: 600; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--title-lines); }
 .exam-block > span { color: var(--text-secondary); }
-.exam-block-time { font-variant-numeric: tabular-nums; }
+/* The end time drops to a second, hidden line when the lane is too narrow for both; the block's height shows it anyway. */
+.exam-block .exam-block-time { display: flex; flex-wrap: wrap; column-gap: 4px; height: 1.35em; font-variant-numeric: tabular-nums; }
 .exam-block:hover { border-color: var(--accent); }
 .exam-block:focus-visible { outline-offset: 0; z-index: 1; }
 .exam-block[data-state="past"] { background: var(--surface-sunken); }
@@ -42,7 +44,7 @@ a.btn { text-decoration: none; }
 .exam-block[data-clash="true"] { border-color: var(--warning); }
 .exam-block[data-clash="true"]:not([data-state="live"]) { background: var(--warning-soft); }
 .exam-block[data-state="inactive"] { background: var(--surface-raised); border: 1px dashed var(--border-strong); color: var(--text-secondary); }
-.clash-icon { flex: none; vertical-align: -2px; margin-right: 4px; color: var(--warning); }
+.clash-icon { flex: none; vertical-align: -2px; color: var(--warning); }
 .exam-block[data-state="live"] .clash-icon { color: inherit; }
 
 /* List: the same columns under every day. */
@@ -58,6 +60,7 @@ a.btn { text-decoration: none; }
 .agenda-row:focus-visible { outline-offset: -2px; }
 .agenda-row > span { min-width: 0; overflow-wrap: anywhere; }
 .agenda-time { font-variant-numeric: tabular-nums; }
+.agenda-time small { display: block; }
 .agenda-exam { display: grid; }
 .agenda-flags { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
 .agenda-row[data-state="past"] strong, .agenda-row[data-state="inactive"] strong { font-weight: 400; }
@@ -69,14 +72,15 @@ a.btn { text-decoration: none; }
 .clash-panel { display: grid; gap: 8px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); }
 .clash-panel[data-found="true"] { background: var(--warning-soft); }
 .clash-panel[data-pending="true"] .clash-list { opacity: 0.6; }
-.clash-title { font-weight: 600; }
+.clash-title { color: var(--warning); font-weight: 600; }
 .clash-title .clash-icon { margin-right: 6px; }
-.clash-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.clash-list li { display: grid; grid-template-columns: 6em 1fr; gap: 8px; }
-.clash-list small { display: block; font-variant-numeric: tabular-nums; }
+.clash-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
+.clash-list li { display: grid; }
+.clash-list strong { font-weight: 600; }
 
 @media (max-width: 1099px) {
-  .agenda-row { grid-template-columns: 11em minmax(0, 1fr) 8em; }
-  .agenda-row > :nth-child(4) { grid-column: 2; grid-row: 2; }
-  .agenda-row > :nth-child(5) { grid-column: 3; grid-row: 2; justify-content: flex-start; }
+  .agenda-row { grid-template-columns: 9.5em minmax(0, 1fr) 9em 5em; gap: 0 16px; }
+  .agenda-row > * { grid-row: 1 / span 2; }
+  .agenda-row > :nth-child(3) { grid-area: 1 / 3; }
+  .agenda-row > :nth-child(4) { grid-area: 2 / 3; }
 }

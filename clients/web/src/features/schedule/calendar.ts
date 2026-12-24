@@ -26,7 +26,7 @@ export const overlaps = (e: Slot, from: Date, to: Date) => new Date(e.startsAt) 
 // The part of an exam that falls on one day, in hours from midnight, and its place among the ones it overlaps.
 export interface Segment<T> { item: T; start: number; end: number; lane: number; lanes: number; continued: boolean; continues: boolean }
 
-const MIN_HOURS = 0.75; // a shorter block couldn't hold its title
+const MIN_HOURS = 0.85; // a shorter block couldn't hold its title
 
 export function layoutDay<T extends Slot>(items: T[], day: Date): Segment<T>[] {
   const next = addDays(day, 1);

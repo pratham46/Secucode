@@ -3,10 +3,22 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { Button } from '../../ui';
 import { formatWhen } from './calendar';
-import type { Clash, ClashCheck, ClashKind } from './types';
+import type { Clash, ClashCheck } from './types';
 import './schedule.css';
 
-const KIND: Record<ClashKind, string> = { Students: 'Students', Room: 'Room', Invigilator: 'Invigilator', Capacity: 'Seats' };
+const words = new Intl.ListFormat('en');
+
+// One entry per exam it clashes with (they often share students and an invigilator), and one for too few seats.
+export function groupClashes(clashes: Clash[]): Clash[][] {
+  const groups = new Map<number | null, Clash[]>();
+  for (const c of clashes) groups.set(c.examId, [...(groups.get(c.examId) ?? []), c]);
+  return [...groups.values()];
+}
+
+export const clashCount = (clashes: Clash[]) => {
+  const n = groupClashes(clashes).length;
+  return n === 1 ? '1 clash' : `${n} clashes`;
+};
 
 export function ClashIcon() {
   return (
@@ -19,10 +31,14 @@ export function ClashIcon() {
 export function ClashList({ clashes }: { clashes: Clash[] }) {
   return (
     <ul className="clash-list">
-      {clashes.map(c => (
-        <li key={`${c.kind}-${c.examId}`}>
-          <strong>{KIND[c.kind]}</strong>
-          <span>{c.message}{c.startsAt && c.endsAt && <small className="secondary">{formatWhen({ startsAt: c.startsAt, endsAt: c.endsAt })}</small>}</span>
+      {groupClashes(clashes).map(([c, ...more]) => (
+        <li key={c.examId}>
+          {c.startsAt && c.endsAt ? (
+            <>
+              <strong>{c.examTitle}</strong>
+              <span>Same {words.format([c, ...more].map(x => x.kind.toLowerCase()))} · {formatWhen({ startsAt: c.startsAt, endsAt: c.endsAt })}</span>
+            </>
+          ) : <strong>{c.message}</strong>}
         </li>
       ))}
     </ul>
@@ -66,7 +82,7 @@ export function ClashPanel({ check, idle }: { check: ClashState; idle: string })
         : clashes.length === 0 ? <p className="secondary">{pending ? 'Checking for clashes…' : 'No clashes at this time.'}</p>
         : (
           <>
-            <p className="clash-title"><ClashIcon />{pending ? 'Checking again…' : `${clashes.length === 1 ? '1 clash' : `${clashes.length} clashes`}. You can still save if this is on purpose.`}</p>
+            <p className="clash-title"><ClashIcon />{pending ? 'Checking again…' : `${clashCount(clashes)}. You can still save if this is on purpose.`}</p>
             <ClashList clashes={clashes} />
           </>
         )}

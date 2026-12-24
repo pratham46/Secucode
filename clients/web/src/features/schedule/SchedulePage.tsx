@@ -21,7 +21,7 @@ const FILTERS = [
 ] as const;
 const FILTER_KEYS = [...FILTERS.map(f => f.key), 'staffId'];
 
-const weekTitle = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+const weekTitle = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const monthTitle = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 
 function useNow(): Date {

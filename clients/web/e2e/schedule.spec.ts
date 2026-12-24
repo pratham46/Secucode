@@ -46,7 +46,7 @@ test.beforeAll(async () => {
   const existing = (await (await faculty.get(`/api/schedule?from=${at(0, 0).toISOString()}&to=${at(7, 0).toISOString()}`)).json()) as unknown[];
   if (existing.length > 0) return; // a retry in the same run
   await create(faculty, 'Data Structures Practical', at(0, 10), at(0, 12), { classId: TE, batchId: A1, roomId: ids.room['Lab 1'], subjectId: subject['Data Structures'], invigilatorId: me });
-  await create(faculty, 'Data Structures Practical, second batch', at(0, 12), at(0, 14), { classId: TE, batchId: A2, roomId: ids.room['Lab 1'], subjectId: subject['Data Structures'] });
+  await create(faculty, 'Second Batch Practical', at(0, 12), at(0, 14), { classId: TE, batchId: A2, roomId: ids.room['Lab 1'], subjectId: subject['Data Structures'] });
   await create(faculty, 'Operating Systems Lab Test', at(2, 10), at(2, 13), { classId: TE, roomId: ids.room['Lab 2'], subjectId: subject['Operating Systems'], invigilatorId: me });
   await create(hodUser, 'Database Systems Viva Coding', at(2, 11), at(2, 12.5), { classId: BE, roomId: ids.room['Lab 2'], subjectId: subject['Database Systems'] });
   await create(hodUser, 'Department Coding Aptitude Test', at(2, 11.5), at(2, 14), { roomId: ids.room['Seminar Hall'], invigilatorId: me });
@@ -78,7 +78,8 @@ test('staff see the week, find a clash and move the exam', async ({ page }) => {
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
   const details = page.getByRole('dialog', { name: 'Operating Systems Lab Test' });
-  await expect(details).toContainText('Lab 2 is taken by “Database Systems Viva Coding”.');
+  await expect(details.getByRole('listitem').filter({ hasText: 'Database Systems Viva Coding' })).toContainText('Same room');
+  await expect(details.getByRole('listitem').filter({ hasText: 'Department Coding Aptitude Test' })).toContainText('Same students and invigilator');
   await expect(details.getByRole('link', { name: 'Edit' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(block(page, 'Operating Systems Lab Test')).toBeFocused();
@@ -88,7 +89,7 @@ test('staff see the week, find a clash and move the exam', async ({ page }) => {
   const move = page.getByRole('dialog', { name: /^Reschedule/ });
   await move.getByLabel('Starts').fill(input(at(0, 11)));
   await expect(move.getByLabel('Ends')).toHaveValue(input(at(0, 14))); // still three hours
-  await expect(move.getByRole('status')).toContainText('Prof. Rahul Patil is invigilating “Data Structures Practical”.');
+  await expect(move.getByRole('status')).toContainText('Same students and invigilator');
   await expect(move.getByRole('button', { name: 'Reschedule anyway' })).toBeEnabled();
   await move.getByLabel('Starts').fill(input(at(8, 9)));
   await expect(move.getByRole('status')).toHaveText('No clashes at this time.');
@@ -133,9 +134,10 @@ test('the exam editor warns about clashes and saves the invigilator', async ({ p
   await page.getByLabel('Ends').fill(input(at(0, 13)));
   await page.getByLabel('Department').selectOption({ label: 'Computer Engineering' });
   const panel = page.getByRole('status').filter({ hasText: 'clash' });
-  await expect(panel).toContainText('Some of these students have “Data Structures Practical” at the same time.');
+  await expect(panel).toContainText('2 clashes');
+  await expect(panel).toContainText('Same students ·');
   await page.getByLabel('Room').selectOption({ label: 'Lab 1' });
-  await expect(panel).toContainText('Lab 1 is taken by “Data Structures Practical”.');
+  await expect(panel).toContainText('Same students and room ·');
   await page.screenshot({ path: 'test-results/screens/schedule-editor-light.png', fullPage: true });
 
   await page.getByLabel('Year').selectOption({ label: 'BE' });
@@ -157,7 +159,11 @@ test('the exam editor warns about clashes and saves the invigilator', async ({ p
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`schedule screens in ${scheme}`, async ({ page }) => {
-    const shot = (name: string) => page.screenshot({ path: `test-results/screens/schedule-${name}-${scheme}.png`, fullPage: true });
+    const shot = async (name: string) => {
+      await expect(page.locator('.schedule-body')).toHaveAttribute('data-loading', 'false');
+      await page.waitForTimeout(250); // fades and pop-ins
+      await page.screenshot({ path: `test-results/screens/schedule-${name}-${scheme}.png`, fullPage: true });
+    };
     await page.emulateMedia({ colorScheme: scheme });
     await signIn(page, 'faculty.cse', 'Faculty@123');
     await page.goto('/schedule');
@@ -188,6 +194,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('tab', { name: 'Week' }).click();
     await expect(block(page, 'Quick Quiz')).toBeVisible();
     await shot('week-900');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900); // the calendar scrolls, not the page
     await page.goto('/schedule?view=week&date=2031-01-01');
     await expect(page.getByText('No exams this week')).toBeVisible();
     await shot('empty-900');
