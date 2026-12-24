@@ -26,6 +26,22 @@ public sealed class Notifier(AppDbContext db, TimeProvider time, IHubContext<Exa
         _pending.AddRange(rows);
     }
 
+    // What a changed exam means for its students: new to them, moved, or gone. Before or After is null for a new or deleted exam.
+    // Texts carry no times: the server doesn't know the reader's time zone, the exam list does.
+    public async Task AddExamChangeAsync(ExamNews? before, ExamNews? after)
+    {
+        var now = time.UtcNow();
+        var had = before is { IsActive: true } && before.EndsAt > now ? await StudentsInAsync(before.Target) : [];
+        var have = after is { IsActive: true } && after.EndsAt > now ? await StudentsInAsync(after.Target) : [];
+        if (have.Except(had).ToList() is { Count: > 0 } added)
+            Add(added, NotificationKind.ExamScheduled, $"New exam: {after!.Title}", "Its time and place are in your exam list.", "/exams");
+        if (before is not null && after is not null && (before.StartsAt, before.EndsAt, before.RoomId) != (after.StartsAt, after.EndsAt, after.RoomId))
+            Add(have.Intersect(had), NotificationKind.ExamRescheduled, $"{after.Title} has a new time or place", "Check your exam list.", "/exams");
+        // Once someone has started, switching the exam off is housekeeping, not a cancellation.
+        if (had.Except(have).ToList() is { Count: > 0 } dropped && !await db.Attempts.AnyAsync(a => a.ExamId == before!.Id))
+            Add(dropped, NotificationKind.ExamCancelled, $"{before!.Title} is cancelled", "It is no longer in your exam list.", "/exams");
+    }
+
     public async Task PushAsync()
     {
         foreach (var n in _pending)
@@ -47,6 +63,10 @@ public sealed class Notifier(AppDbContext db, TimeProvider time, IHubContext<Exa
     }
 
     public static NotificationDto ToDto(Notification n) => new(n.Id, n.Kind, n.Title, n.Body, n.Link, n.CreatedAt, n.ReadAt);
+
+    public sealed record ExamNews(int Id, string Title, bool IsActive, Scope Target, DateTime StartsAt, DateTime EndsAt, int? RoomId);
+
+    public static ExamNews News(Exam e) => new(e.Id, e.Title, e.IsActive, e.Target, e.StartsAt, e.EndsAt, e.RoomId);
 
     private static string Cut(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
 }

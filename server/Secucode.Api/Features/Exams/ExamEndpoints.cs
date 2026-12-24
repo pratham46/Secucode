@@ -3,6 +3,7 @@ using Secucode.Api.Auth;
 using Secucode.Api.Common;
 using Secucode.Api.Data;
 using Secucode.Api.Data.Entities;
+using Secucode.Api.Features.Notifications;
 using Secucode.Contracts;
 
 namespace Secucode.Api.Features.Exams;
@@ -91,7 +92,8 @@ public static class ExamEndpoints
             await db.Rooms.Where(r => r.Id == exam.RoomId).Select(r => r.Name).FirstOrDefaultAsync()));
     }
 
-    private static async Task<IResult> CreateAsync(ExamRequest req, AppDbContext db, Caller caller, AuditWriter audit, TimeProvider time)
+    private static async Task<IResult> CreateAsync(ExamRequest req, AppDbContext db, Caller caller, AuditWriter audit, TimeProvider time,
+        Notifier notifier)
     {
         var input = Validate(req);
         await caller.RequireAsync(Capability.CreateExams, input.Target, "You can't create exams for that department, class or batch.");
@@ -107,12 +109,14 @@ public static class ExamEndpoints
         db.Exams.Add(exam);
         await db.SaveChangesAsync();
         audit.Record(caller.UserId, "exam.create", "Exam", exam.Id, after: ExamMapping.Snapshot(exam), examId: exam.Id, branchId: exam.BranchId);
+        await notifier.AddExamChangeAsync(null, Notifier.News(exam));
         await db.SaveChangesAsync();
         await tx.CommitAsync();
+        await notifier.PushAsync();
         return Results.Created($"/api/exams/{exam.Id}", await ExamMapping.ToDtoAsync(db, exam, includeQuestions: true));
     }
 
-    private static async Task<ExamDto> UpdateAsync(int id, ExamRequest req, AppDbContext db, Caller caller, AuditWriter audit)
+    private static async Task<ExamDto> UpdateAsync(int id, ExamRequest req, AppDbContext db, Caller caller, AuditWriter audit, Notifier notifier)
     {
         var exam = await db.Exams.Include(e => e.Questions).SingleOrDefaultAsync(e => e.Id == id) ?? throw ApiException.NotFound("Exam");
         await caller.RequireOnExamAsync(Capability.ManageExams, exam, "You can't edit this exam.");
@@ -134,25 +138,31 @@ public static class ExamEndpoints
         }
 
         var before = ExamMapping.Snapshot(exam);
+        var news = Notifier.News(exam);
         Apply(exam, req, input);
         SyncQuestions(exam, input.Questions, usedQuestionIds);
+        await notifier.AddExamChangeAsync(news, Notifier.News(exam));
         audit.Record(caller.UserId, "exam.update", "Exam", exam.Id, before, ExamMapping.Snapshot(exam), examId: exam.Id, branchId: exam.BranchId);
         await db.SaveChangesAsync();
+        await notifier.PushAsync();
         return await ExamMapping.ToDtoAsync(db, exam, includeQuestions: true);
     }
 
-    private static async Task<ExamDto> SetActiveAsync(int id, SetActiveRequest req, AppDbContext db, Caller caller, AuditWriter audit)
+    private static async Task<ExamDto> SetActiveAsync(int id, SetActiveRequest req, AppDbContext db, Caller caller, AuditWriter audit, Notifier notifier)
     {
         var exam = await db.Exams.Include(e => e.Questions).SingleOrDefaultAsync(e => e.Id == id) ?? throw ApiException.NotFound("Exam");
         await caller.RequireOnExamAsync(Capability.ManageExams, exam, "You can't change this exam.");
         var before = new { exam.IsActive };
+        var news = Notifier.News(exam);
         exam.IsActive = req.IsActive;
+        await notifier.AddExamChangeAsync(news, Notifier.News(exam));
         audit.Record(caller.UserId, "exam.set_active", "Exam", exam.Id, before, new { exam.IsActive }, examId: exam.Id, branchId: exam.BranchId);
         await db.SaveChangesAsync();
+        await notifier.PushAsync();
         return await ExamMapping.ToDtoAsync(db, exam, includeQuestions: true);
     }
 
-    private static async Task<IResult> DeleteAsync(int id, AppDbContext db, Caller caller, AuditWriter audit)
+    private static async Task<IResult> DeleteAsync(int id, AppDbContext db, Caller caller, AuditWriter audit, Notifier notifier)
     {
         var exam = await db.Exams.Include(e => e.Questions).SingleOrDefaultAsync(e => e.Id == id) ?? throw ApiException.NotFound("Exam");
         await caller.RequireOnExamAsync(Capability.ManageExams, exam, "You can't delete this exam.");
@@ -160,9 +170,11 @@ public static class ExamEndpoints
             throw ApiException.Conflict("Students have attempted this exam, so it can't be deleted. Deactivate it instead.");
 
         var before = ExamMapping.Snapshot(exam);
+        await notifier.AddExamChangeAsync(Notifier.News(exam), null);
         db.Exams.Remove(exam);
         audit.Record(caller.UserId, "exam.delete", "Exam", id, before, examId: id, branchId: exam.BranchId);
         await db.SaveChangesAsync();
+        await notifier.PushAsync();
         return Results.NoContent();
     }
 

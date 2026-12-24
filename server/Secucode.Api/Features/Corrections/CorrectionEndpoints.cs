@@ -6,6 +6,7 @@ using Secucode.Api.Data.Entities;
 using Secucode.Api.Features.Attempts;
 using Secucode.Api.Features.Exams;
 using Secucode.Api.Features.Live;
+using Secucode.Api.Features.Notifications;
 using Secucode.Contracts;
 
 namespace Secucode.Api.Features.Corrections;
@@ -22,7 +23,7 @@ public static class CorrectionEndpoints
     }
 
     private static async Task<AttemptDto> ResetAsync(int id, ResetAttemptRequest req, AppDbContext db, Caller caller, AuditWriter audit,
-        TimeProvider time, LiveNotifier live)
+        TimeProvider time, LiveNotifier live, Notifier notifier)
     {
         var a = await LoadAsync(db, id);
         await caller.RequireOnExamAsync(Capability.ResetAttempts, a.Exam, "You can't reset attempts on this exam.");
@@ -42,13 +43,15 @@ public static class CorrectionEndpoints
         a.VoidReason = req.Reason.Trim();
         a.AllowanceMinutes = req.ExtraMinutes;
         audit.Record(caller.UserId, "attempt.reset", "Attempt", a.Id, before, Snapshot(a), a.VoidReason, a.ExamId, a.Exam.BranchId);
+        notifier.Add([a.StudentId], NotificationKind.AttemptReset, $"You can start {a.Exam.Title} again", "A teacher reset your attempt.", "/exams");
         await db.SaveChangesAsync();
         await live.AttemptVoidedAsync(a);
+        await notifier.PushAsync();
         return a.ToDto(now);
     }
 
     private static async Task<AttemptDto> ReopenAsync(int id, ReopenAttemptRequest req, AppDbContext db, Caller caller, AuditWriter audit,
-        TimeProvider time, LiveNotifier live)
+        TimeProvider time, LiveNotifier live, Notifier notifier)
     {
         var a = await LoadAsync(db, id);
         await caller.RequireOnExamAsync(Capability.ReopenAttempts, a.Exam, "You can't reopen attempts on this exam.");
@@ -64,13 +67,15 @@ public static class CorrectionEndpoints
         a.SubmittedAt = null;
         a.SubmitReason = null;
         audit.Record(caller.UserId, "attempt.reopen", "Attempt", a.Id, before, Snapshot(a), req.Reason.Trim(), a.ExamId, a.Exam.BranchId);
+        notifier.Add([a.StudentId], NotificationKind.AttemptReopened, $"{a.Exam.Title} is open for you again", $"You have {Minutes(req.ExtraMinutes)} to finish.", "/exams");
         await db.SaveChangesAsync();
         await live.AttemptReopenedAsync(a);
+        await notifier.PushAsync();
         return a.ToDto(now);
     }
 
     private static async Task<AttemptDto> ExtendAttemptAsync(int id, ExtendAttemptRequest req, AppDbContext db, Caller caller, AuditWriter audit,
-        TimeProvider time, LiveNotifier live)
+        TimeProvider time, LiveNotifier live, Notifier notifier)
     {
         var a = await LoadAsync(db, id);
         await caller.RequireOnExamAsync(Capability.ExtendTime, a.Exam, "You can't extend time on this exam.");
@@ -82,13 +87,15 @@ public static class CorrectionEndpoints
         var before = Snapshot(a);
         a.DeadlineAt = a.DeadlineAt.AddMinutes(req.Minutes);
         audit.Record(caller.UserId, "attempt.extend", "Attempt", a.Id, before, Snapshot(a), req.Reason.Trim(), a.ExamId, a.Exam.BranchId);
+        notifier.Add([a.StudentId], NotificationKind.TimeExtended, $"More time in {a.Exam.Title}", $"You got {Minutes(req.Minutes)} more.", "/exams");
         await db.SaveChangesAsync();
         await live.DeadlineChangedAsync(a);
+        await notifier.PushAsync();
         return a.ToDto(time.UtcNow());
     }
 
     private static async Task<ExtendExamResult> ExtendExamAsync(int id, ExtendExamRequest req, AppDbContext db, Caller caller, AuditWriter audit,
-        LiveNotifier live)
+        LiveNotifier live, Notifier notifier)
     {
         var exam = await db.Exams.SingleOrDefaultAsync(e => e.Id == id) ?? throw ApiException.NotFound("Exam");
         await caller.RequireOnExamAsync(Capability.ExtendTime, exam, "You can't extend time on this exam.");
@@ -103,10 +110,12 @@ public static class CorrectionEndpoints
             exam.EndsAt = exam.EndsAt.AddMinutes(req.Minutes);
         var after = new { exam.EndsAt, Attempts = running.Select(a => new { a.Id, a.DeadlineAt }).ToList() };
         audit.Record(caller.UserId, "exam.extend", "Exam", exam.Id, before, after, req.Reason.Trim(), exam.Id, exam.BranchId);
+        notifier.Add(running.Select(a => a.StudentId), NotificationKind.TimeExtended, $"More time in {exam.Title}", $"You got {Minutes(req.Minutes)} more.", "/exams");
         await db.SaveChangesAsync();
 
         foreach (var a in running)
             await live.DeadlineChangedAsync(a);
+        await notifier.PushAsync();
         return new ExtendExamResult(running.Count, exam.EndsAt);
     }
 
@@ -115,6 +124,8 @@ public static class CorrectionEndpoints
 
     private static Validator Reason(string? reason) => new Validator()
         .Rule(!string.IsNullOrWhiteSpace(reason) && reason.Trim().Length <= 500, "reason", "A reason (up to 500 characters) is required.");
+
+    private static string Minutes(int n) => n == 1 ? "1 minute" : $"{n} minutes";
 
     private static object Snapshot(Attempt a) => new { a.Status, a.DeadlineAt, a.SubmittedAt, a.AllowanceMinutes };
 }
