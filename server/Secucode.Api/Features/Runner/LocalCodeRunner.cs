@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using Microsoft.Extensions.Options;
+using Secucode.Api.Common;
 using Secucode.Contracts;
 
 namespace Secucode.Api.Features.Runner;
@@ -65,7 +66,7 @@ public sealed class LocalCodeRunner(IOptions<RunnerOptions> options) : ICodeRunn
         }
         catch (Win32Exception)
         {
-            return new RunResult("", $"'{Path.GetFileName(file)}' is not installed on the server.", -1, false, 0);
+            throw new ApiException(503, "Can't run this language", $"'{Path.GetFileName(file)}' is not installed on the server.");
         }
 
         using (proc)

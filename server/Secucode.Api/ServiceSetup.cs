@@ -98,6 +98,7 @@ public static class ServiceSetup
             sp.GetRequiredService<IOptions<RunnerOptions>>().Value.Mode.Equals("Docker", StringComparison.OrdinalIgnoreCase)
                 ? ActivatorUtilities.CreateInstance<DockerCodeRunner>(sp)
                 : ActivatorUtilities.CreateInstance<LocalCodeRunner>(sp));
+        services.AddSingleton<TestRunner>();
         services.AddRateLimiter(o =>
         {
             o.OnRejected = (ctx, _) => new ValueTask(ErrorHandling.WriteAsync(ctx.HttpContext, 429, "Too many requests",
