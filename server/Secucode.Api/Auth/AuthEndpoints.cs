@@ -27,7 +27,9 @@ public static class AuthEndpoints
             .Rule(!string.IsNullOrEmpty(req.Password), "password", "Password is required.")
             .ThrowIfInvalid();
 
-        var username = req.Username.Trim();
+        var typed = req.Username.Trim();
+        // The database also finds "ásha" for "asha", so lock the stored spelling: otherwise every accent is a fresh set of tries.
+        var username = await db.Users.Where(u => u.Username == typed).Select(u => u.Username).SingleOrDefaultAsync() ?? typed;
         using var _ = await throttle.AcquireAsync(username);
         var user = await db.Users.SingleOrDefaultAsync(u => u.Username == username);
         if (!PasswordIsRight(throttle, username, user, req.Password))
