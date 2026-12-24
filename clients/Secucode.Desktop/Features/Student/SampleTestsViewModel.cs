@@ -48,11 +48,15 @@ public sealed class SampleTestsViewModel(ApiClient api, ExamSession session)
     }
 }
 
-public sealed record LabelledText(string Label, string Text);
+public sealed record LabelledText(string Label, string Text)
+{
+    // Line ends at the end don't count when outputs are compared, so they are not shown as blank lines.
+    public static LabelledText Of(string label, string? text) => new(label, (text ?? "").TrimEnd('\r', '\n'));
+}
 
 public sealed record SampleRow(string Name, TestCaseDto Test)
 {
-    public IReadOnlyList<LabelledText> Texts => [new("Input", Test.Input), new("Output", Test.Expected)];
+    public IReadOnlyList<LabelledText> Texts => [LabelledText.Of("Input", Test.Input), LabelledText.Of("Output", Test.Expected)];
 }
 
 public sealed record SampleResultRow(int Number, TestResultDto Result)
@@ -70,9 +74,9 @@ public sealed record SampleResultRow(int Number, TestResultDto Result)
         get
         {
             if (Passed) return [];
-            List<LabelledText> texts = [new("Input", Result.Input ?? ""), new("Expected", Result.Expected ?? "")];
-            if (!string.IsNullOrEmpty(Result.Actual) || (Result.Error is null && !Result.TimedOut)) texts.Add(new("Got", Result.Actual ?? ""));
-            if (Result.Error is { } error) texts.Add(new("Error", error));
+            List<LabelledText> texts = [LabelledText.Of("Input", Result.Input), LabelledText.Of("Expected", Result.Expected)];
+            if (!string.IsNullOrEmpty(Result.Actual) || (Result.Error is null && !Result.TimedOut)) texts.Add(LabelledText.Of("Got", Result.Actual));
+            if (Result.Error is { } error) texts.Add(LabelledText.Of("Error", error));
             if (Result.TimedOut) texts.Add(new("Error", "Stopped: it ran longer than 5 seconds"));
             return texts;
         }

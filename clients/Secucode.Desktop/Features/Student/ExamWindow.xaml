@@ -7,12 +7,12 @@
     <Window.Resources>
         <!-- LabelledText: what a test reads and prints. Not selectable, because copying is blocked during the exam. -->
         <DataTemplate x:Key="LabelledText">
-            <Grid Margin="0,0,0,6">
+            <Grid Margin="0,6,0,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="72"/>
+                    <ColumnDefinition Width="80"/>
                     <ColumnDefinition/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}" Margin="0,1,0,0"/>
+                <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}"/>
                 <TextBlock Grid.Column="1" TextWrapping="Wrap">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -80,9 +80,9 @@
                                     <ItemsControl x:Name="SampleList" Focusable="False">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="0,12,0,8">
+                                                <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="0,12">
                                                     <StackPanel>
-                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
                                                         <ItemsControl ItemsSource="{Binding Texts}" ItemTemplate="{StaticResource LabelledText}" Focusable="False"/>
                                                     </StackPanel>
                                                 </Border>
@@ -139,14 +139,14 @@
                             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12" AutomationProperties.Name="Sample test results">
                                 <StackPanel>
                                     <theme:InfoBar x:Name="CheckStatus"/>
-                                    <ItemsControl x:Name="ResultList" Focusable="False" Margin="0,4,0,0">
+                                    <ItemsControl x:Name="ResultList" Focusable="False" Margin="0,12,0,0">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="0,8,0,8">
+                                                <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="0,8">
                                                     <StackPanel>
                                                         <DockPanel>
                                                             <TextBlock DockPanel.Dock="Right" Text="{Binding Duration}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
-                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Width="88"/>
+                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Width="80"/>
                                                             <TextBlock Text="{Binding Outcome}">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock">
@@ -160,7 +160,7 @@
                                                                 </TextBlock.Style>
                                                             </TextBlock>
                                                         </DockPanel>
-                                                        <ItemsControl ItemsSource="{Binding Texts}" ItemTemplate="{StaticResource LabelledText}" Focusable="False" Margin="0,8,0,0"/>
+                                                        <ItemsControl ItemsSource="{Binding Texts}" ItemTemplate="{StaticResource LabelledText}" Focusable="False"/>
                                                     </StackPanel>
                                                 </Border>
                                             </DataTemplate>

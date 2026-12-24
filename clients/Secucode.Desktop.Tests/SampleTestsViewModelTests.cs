@@ -113,9 +113,9 @@ public sealed class SampleTestsViewModelTests : IAsyncLifetime
         LabelledText input = new("Input", "1 2"), expected = new("Expected", "3");
         Assert.Equal(["Passed", "Failed: wrong output", "Failed: error", "Failed: too slow", "Failed: wrong output"], _vm.Results.Select(r => r.Outcome));
         Assert.Empty(_vm.Results[0].Texts);
-        Assert.Equal([input, expected, new("Got", "4\n")], _vm.Results[1].Texts);
+        Assert.Equal([input, expected, new("Got", "4")], _vm.Results[1].Texts);
         Assert.Equal([input, expected, new("Error", "NameError")], _vm.Results[2].Texts);
-        Assert.Equal([input, expected, new("Got", "3\n"), new("Error", "Stopped: it ran longer than 5 seconds")], _vm.Results[3].Texts);
+        Assert.Equal([input, expected, new("Got", "3"), new("Error", "Stopped: it ran longer than 5 seconds")], _vm.Results[3].Texts);
         Assert.Equal([input, expected, new("Got", "")], _vm.Results[4].Texts); // printed nothing
     }
 
