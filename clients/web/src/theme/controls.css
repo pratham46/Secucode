@@ -94,6 +94,7 @@ textarea.input { min-height: 72px; resize: vertical; }
   border: 1px solid var(--border); border-radius: var(--radius-card);
   background: var(--surface-raised); color: var(--text-primary);
 }
+.dialog-wide { width: min(960px, calc(100vw - 32px)); }
 .dialog[open] { animation: pop-in var(--dur-pop) var(--ease-out); }
 .dialog::backdrop { background: rgb(0 0 0 / 0.4); }
 .dialog h2 { font-size: var(--fs-subtitle); margin-bottom: 12px; }

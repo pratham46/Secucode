@@ -46,10 +46,6 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cm-line > span { filter: invert(1) hue-rotate(180deg); } }
 :root[data-theme="dark"] .cm-line > span { filter: invert(1) hue-rotate(180deg); }
 .question-text { white-space: pre-wrap; }
-.evidence-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
-.evidence { margin: 0; display: grid; gap: 6px; }
-.evidence img { width: 100%; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface-sunken); }
-.evidence audio { width: 100%; }
 
 .exam-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 .exam-card { display: grid; gap: 12px; align-content: start; }

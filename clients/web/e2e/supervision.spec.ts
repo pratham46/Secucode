@@ -70,7 +70,31 @@ test('staff watch an exam live, give more time, and find it in the audit log', a
   await expect(dialog).toBeHidden();
   await expect.poll(minutesLeft).toBeGreaterThanOrEqual(before + 9);
 
+  // One student: evidence in order, then a reset. Fetched as they are, so a tiny picture will do.
+  const picture = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==', 'base64');
+  const { api, attemptId } = students[3];
+  for (const type of ['FaceMissing', 'MultipleFaces']) {
+    const upload = await api.post(`/api/attempts/${attemptId}/evidence`, { multipart: { kind: 'Webcam', file: { name: 'frame.jpg', mimeType: 'image/jpeg', buffer: picture } } });
+    expect(upload.ok()).toBe(true);
+    await api.post(`/api/attempts/${attemptId}/events`, { data: { type, detail: null, evidenceId: ((await upload.json()) as { id: number }).id } });
+  }
+  await seat('Devansh Joshi').click();
+  await page.getByRole('button', { name: /^Open the picture: No face/ }).click();
+  const viewer = page.getByRole('dialog', { name: /^No face/ });
+  await expect(viewer.getByRole('img')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('dialog', { name: /^More than one face/ })).toContainText('2 of 2');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.screenshot({ path: 'test-results/screens/supervision-attempt-light-1366.png', fullPage: true });
+  await page.getByRole('button', { name: 'Reset' }).click();
+  const reset = page.getByRole('dialog', { name: "Reset Devansh Joshi's attempt" });
+  await reset.getByLabel('Reason (kept in the audit log)').fill('Wrong seat');
+  await reset.getByRole('button', { name: 'Reset' }).click();
+  await expect(page.getByText('Voided')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reset' })).toBeHidden();
+
   await page.getByRole('link', { name: 'Audit log' }).click();
+  await expect(page.locator('details').filter({ hasText: 'Reset the attempt of Devansh Joshi' })).toContainText('Reason: Wrong seat');
   await page.getByLabel('About').selectOption('Exam');
   const entry = page.locator('details').filter({ hasText: `Gave everyone more time in ${title}` });
   await expect(entry).toContainText('Reason: Power cut in the lab');

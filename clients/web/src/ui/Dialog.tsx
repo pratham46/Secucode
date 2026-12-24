@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 // The native <dialog> gives a modal with focus containment, Escape and a backdrop for free.
-export function Dialog({ open, title, children, actions, onClose }:
-  { open: boolean; title: string; children?: ReactNode; actions: ReactNode; onClose(): void }) {
+export function Dialog({ open, title, children, actions, wide = false, onClose }:
+  { open: boolean; title: string; children?: ReactNode; actions: ReactNode; wide?: boolean; onClose(): void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -14,7 +14,7 @@ export function Dialog({ open, title, children, actions, onClose }:
   }, [open]);
 
   return (
-    <dialog ref={ref} className="dialog" aria-labelledby={titleId} onCancel={e => { e.preventDefault(); onClose(); }}>
+    <dialog ref={ref} className={wide ? 'dialog dialog-wide' : 'dialog'} aria-labelledby={titleId} onCancel={e => { e.preventDefault(); onClose(); }}>
       {open && (
         <>
           <h2 id={titleId}>{title}</h2>
