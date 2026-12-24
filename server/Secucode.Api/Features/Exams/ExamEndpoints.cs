@@ -193,7 +193,7 @@ public static class ExamEndpoints
     }
 
     // Clients may send times without a zone (e.g. from a form). We store UTC, so treat unzoned values as UTC.
-    private static DateTime ToUtc(DateTime d) => d.Kind == DateTimeKind.Local ? d.ToUniversalTime() : DateTime.SpecifyKind(d, DateTimeKind.Utc);
+    public static DateTime ToUtc(DateTime d) => d.Kind == DateTimeKind.Local ? d.ToUniversalTime() : DateTime.SpecifyKind(d, DateTimeKind.Utc);
 
     private static void Apply(Exam exam, ExamRequest req, ValidExam input)
     {
