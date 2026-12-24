@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AttemptSummaryDto, LiveAttemptMessage } from '../../api/types';
-import { ago, applyLive, attention, byAttention, newestPerStudent } from './liveState';
+import { ago } from '../../lib/ago';
+import { applyLive, attention, byAttention, newestPerStudent } from './liveState';
 
 const now = Date.parse('2026-11-02T10:00:00Z');
 const at = (minutesAgo: number) => new Date(now - minutesAgo * 60_000).toISOString();

@@ -33,9 +33,3 @@ const RANK: Record<Attention, number> = { urgent: 0, watch: 1, none: 2 };
 // Who needs a look first; the rest by name, so the calm seats don't jump around.
 export const byAttention = (now: number) => (a: AttemptSummaryDto, b: AttemptSummaryDto) =>
   RANK[attention(a, now)] - RANK[attention(b, now)] || a.studentName.localeCompare(b.studentName);
-
-export function ago(iso: string, now: number): string {
-  const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
-  if (s < 60) return s < 10 ? 'just now' : `${s} s ago`;
-  return s < 3600 ? `${Math.floor(s / 60)} min ago` : `${Math.floor(s / 3600)} h ago`;
-}

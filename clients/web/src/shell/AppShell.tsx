@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSession } from '../auth/AuthContext';
 import { navFor } from './nav';
+import { Notifications } from './Notifications';
 import { PageErrorBoundary } from './PageErrorBoundary';
 import './shell.css';
 
@@ -53,6 +54,7 @@ export function AppShell() {
             </Fragment>
           ))}
         </nav>
+        <Notifications collapsed={collapsed} />
         <div className="sidebar-user nav-label">{session.user.fullName}</div>
       </aside>
       <main className="content">

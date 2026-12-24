@@ -110,5 +110,12 @@ export interface AuditEntryDto {
   examId: number | null; branchId: number | null; reason: string | null; beforeJson: string | null; afterJson: string | null;
   client: string | null; ip: string | null; occurredAt: string; entityName: string | null; examTitle: string | null;
 }
+export interface NotificationListDto { unread: number; items: NotificationDto[] }
+
+// marks and passed are null until published; published with null marks = not marked.
+export interface StudentResultDto {
+  attemptId: number; examId: number; examTitle: string; subjectName: string | null; takenAt: string; published: boolean;
+  marks: number | null; maxMarks: number | null; passPercent: number; passed: boolean | null;
+}
 
 export interface ProblemDetails { status?: number; title?: string; detail?: string | null; errors?: Record<string, string[]> }

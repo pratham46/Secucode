@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ATTEMPT_MESSAGES, connectLive, type LiveHandlers } from '../../api/live';
 import type { AttemptSummaryDto, ExamDto } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
+import { ago } from '../../lib/ago';
 import { eventLabel, formatDateTime, statusLabel } from '../../lib/format';
 import { nameOf, useMasters } from '../../lib/masters';
 import { useNow } from '../../lib/useNow';
@@ -11,7 +12,7 @@ import { MAX_STRIKES } from '../../proctoring/strikes';
 import { formatRemaining } from '../../proctoring/timer';
 import { Badge, Button, EmptyState, ErrorBar, Spinner, Stat, TextField } from '../../ui';
 import { ExtendExamButton } from '../staff/Corrections';
-import { ago, applyLive, attention, byAttention, newestPerStudent } from './liveState';
+import { applyLive, attention, byAttention, newestPerStudent } from './liveState';
 import './live.css';
 
 export function LiveMonitorPage() {

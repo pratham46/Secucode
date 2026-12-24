@@ -20,7 +20,25 @@
   position: absolute; left: 0; top: 0; width: 3px; border-radius: 2px; background: var(--accent);
   transition: transform var(--dur-page) var(--ease-out), height var(--dur-page) var(--ease-out);
 }
-.sidebar-user { margin-top: auto; padding: 8px 10px; color: var(--text-secondary); font-size: var(--fs-caption); white-space: nowrap; }
+.bell { margin-top: auto; width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.bell-count { margin-left: auto; min-width: 20px; padding: 1px 6px; box-sizing: border-box; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: var(--fs-caption); font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.collapsed .bell-count { position: absolute; top: 0; right: 0; min-width: 16px; padding: 0 4px; }
+.bell-panel {
+  position: fixed; inset: auto auto 12px 252px; width: min(400px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 24px)); padding: 16px; box-sizing: border-box;
+  overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-raised); color: var(--text-primary);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+.bell-panel:popover-open { animation: pop-in var(--dur-pop) var(--ease-out); }
+.collapsed .bell-panel { left: 68px; width: min(400px, calc(100vw - 80px)); }
+.bell-panel .row { justify-content: space-between; }
+.bell-panel ul { list-style: none; margin: 8px -8px 0; padding: 0; }
+.bell-panel li button { display: grid; gap: 2px; width: 100%; padding: 10px 8px 10px 22px; border: 0; border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; position: relative; }
+.bell-panel li button:hover { background: var(--subtle-hover); }
+.bell-panel li strong { font-weight: 400; }
+.bell-panel li button[data-unread="true"] strong { font-weight: 600; }
+.bell-panel li button[data-unread="true"]::before { content: ""; position: absolute; left: 8px; top: 17px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.bell-panel time { font-size: var(--fs-caption); }
+.sidebar-user { padding: 8px 10px; color: var(--text-secondary); font-size: var(--fs-caption); white-space: nowrap; }
 .collapsed .nav-label, .collapsed .brand-name { display: none; }
 .content { min-width: 0; padding: 32px; }
 .page { max-width: 1200px; margin: 0 auto; display: grid; gap: 20px; animation: page-in var(--dur-page) var(--ease-out); }

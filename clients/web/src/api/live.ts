@@ -12,7 +12,7 @@ export interface LiveOptions { examId?: number; onDisconnected?(): void }
 // caller re-reads the attempt (the backend's live contract). With an examId (staff), it first joins that exam's group.
 export function connectLive(api: ApiClient, handlers: LiveHandlers, onConnected: () => void, { examId, onDisconnected }: LiveOptions = {}): () => void {
   const connection = new HubConnectionBuilder()
-    .withUrl('/hubs/exams', { accessTokenFactory: () => api.freshAccessToken() })
+    .withUrl(new URL('/hubs/exams', location.origin).href, { accessTokenFactory: () => api.freshAccessToken() })
     .withAutomaticReconnect({ nextRetryDelayInMilliseconds: c => Math.min(30_000, 1000 * 2 ** c.previousRetryCount) })
     .configureLogging(LogLevel.Warning)
     .build();
