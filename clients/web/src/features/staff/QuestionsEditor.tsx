@@ -23,14 +23,14 @@ export function QuestionsEditor({ questions, error, onChange }: { questions: Que
       <h2 className="subtitle">Questions</h2>
       <p className="secondary">Each student gets one of these at random.</p>
       {error && <p role="alert" className="form-problem" tabIndex={-1}>{error}</p>}
-      <ol className="exam-questions">
+      <ol className="question-list">
         {questions.map((q, i) => {
           const name = `Question ${i + 1}`;
           const checked = error !== undefined && (q.text.trim() !== '' || q.testCases.length > 0);
           return (
-            <li key={q.key} className="exam-question">
+            <li key={q.key} className="question-item">
               <TextArea label={name} value={q.text} rows={3} onChange={e => set(q.key, { text: e.target.value })} />
-              <div className="exam-question-bar">
+              <div className="question-bar">
                 <TextField label="Marks" aria-label={`${name} marks`} type="number" min={1} max={1000} value={q.marks}
                   error={(checked && marksError(q.marks)) || undefined} onChange={e => set(q.key, { marks: e.target.value })} />
                 {q.bankQuestionId !== null && <span className="secondary">Copied from the bank</span>}

@@ -31,7 +31,7 @@ export function TrySolution({ tests }: { tests: TestCaseDto[] }) {
 
   return (
     <Card className="stack">
-      <div className="card-head">
+      <div className="solution-head">
         <div>
           <h2 className="subtitle">Try a solution</h2>
           <p className="secondary">Check that a correct answer passes. The code isn't saved with the question.</p>
@@ -41,9 +41,9 @@ export function TrySolution({ tests }: { tests: TestCaseDto[] }) {
         </Select>
         <Button busy={run.isPending} onClick={start}>Run tests</Button>
       </div>
-      <div className="try">
-        <div className="try-code"><CodeEditor label="Solution" language={language} value={code} onChange={setCode} /></div>
-        <div className="try-results" aria-live="polite" aria-busy={run.isPending}>
+      <div className="solution">
+        <div className="solution-code"><CodeEditor label="Solution" language={language} value={code} onChange={setCode} /></div>
+        <div className="solution-results" aria-live="polite" aria-busy={run.isPending}>
           {problem ? <InfoBar kind="warning" title={problem} />
             : run.isPending ? <p className="secondary">Running…</p>
             : run.isError ? <ErrorBar error={run.error} />
@@ -53,7 +53,7 @@ export function TrySolution({ tests }: { tests: TestCaseDto[] }) {
                 <TestResults results={run.data} />
               </>
             )
-            : <p className="secondary try-hint">Results appear here, test by test.</p>}
+            : <p className="secondary solution-hint">Results appear here, test by test.</p>}
         </div>
       </div>
     </Card>

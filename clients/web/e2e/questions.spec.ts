@@ -47,6 +47,10 @@ test('a teacher writes a question, tries a solution before saving, and finds it 
   await page.getByLabel('Test 2 expected output').fill('11');
   await page.getByLabel('Test 2 weight').fill('3');
 
+  await page.getByRole('button', { name: 'Add test case' }).click();
+  await page.getByRole('button', { name: 'Remove test 3' }).click();
+  await expect(page.getByRole('button', { name: 'Add test case' })).toBeFocused(); // not lost with the row
+
   await page.getByLabel('Solution').click();
   await page.keyboard.type('import sys\nfor line in sys.stdin: print(int(line) * 2)');
   await page.getByRole('button', { name: 'Run tests' }).click();
@@ -107,6 +111,7 @@ test('bank questions are copied into an exam without touching the ones already t
 
   const picker = page.getByRole('dialog', { name: 'Add from the question bank' });
   await page.getByRole('button', { name: 'Add from bank' }).click();
+  await expect(picker.getByLabel('Search')).toBeFocused();
   await picker.getByLabel('Search').fill(`Pick A ${stamp}`);
   await page.keyboard.press('Enter'); // must not submit the exam around it
   await picker.getByLabel(`Pick A ${stamp}`).check();
@@ -170,7 +175,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await page.getByRole('link', { name: 'Sum of two numbers' }).first().click();
     await page.getByLabel('Solution').click();
-    await page.keyboard.type('print(int(input()) + abs(int(input())))');
+    await page.keyboard.type('print(abs(int(input())) + int(input()))');
     await page.getByRole('button', { name: 'Run tests' }).click();
     await expect(page.getByText('1 of 2 tests passed')).toBeVisible();
     await shot('3-editor');

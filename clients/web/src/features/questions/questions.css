@@ -1,23 +1,19 @@
-/* Question bank, its picker, and the test cases of a question. */
-.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
-.card-head { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
-.card-head > :first-child { flex: 1 1 280px; }
-.card-head .field { width: 150px; }
-
+/* Question bank, its picker, and the test cases of a question (also in the exam editor). */
 .bank-filters { display: grid; gap: 12px; grid-template-columns: minmax(200px, 2fr) repeat(auto-fit, minmax(130px, 1fr)); }
-.bank-list { display: grid; gap: 8px; transition: opacity var(--dur-fast); }
-.bank-list[aria-busy="true"], .picker ul[aria-busy="true"] { opacity: 0.6; }
+.bank-list { display: grid; gap: 8px; }
+.bank-list, .bank-picker ul { transition: opacity var(--dur-fast); }
+.bank-list[aria-busy="true"], .bank-picker ul[aria-busy="true"] { opacity: 0.6; }
 .bank-title { display: grid; gap: 2px; min-width: 0; }
 .bank-title a { font-weight: 600; color: var(--text-primary); text-decoration: none; overflow-wrap: anywhere; }
 .bank-title a:hover { color: var(--accent); text-decoration: underline; }
+.bank-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
 .bank-list .table { font-variant-numeric: tabular-nums; }
-.bank-list .table td, .bank-list .table th { white-space: nowrap; }
-.bank-list .table td:first-child { white-space: normal; min-width: 240px; }
-.bank-list .table :is(th, td):is(:nth-child(4), :nth-child(5)) { text-align: right; }
-.bank-list .table :is(th, td):nth-child(6) { padding-left: 24px; }
-.bank-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
-
+.bank-list .table :is(th, td):nth-child(n + 3):nth-child(-n + 6) { white-space: nowrap; }
+.bank-list .table td:first-child { min-width: 160px; }
+.bank-list .table :is(th, td):is(:nth-child(4), :nth-child(5), :nth-child(6)) { text-align: right; }
+.bank-list .table :is(th, td):last-child { padding-left: 24px; }
 .bank-editor { animation: page-in var(--dur-page) var(--ease-out); }
+.bank-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 
 .difficulty { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .difficulty-bars { display: inline-flex; align-items: end; gap: 2px; }
@@ -27,46 +23,52 @@
 .difficulty-bars i:nth-child(3) { height: 12px; }
 .difficulty-bars i[data-on] { background: var(--text-primary); }
 
-/* One line per test under shared headings. Where that doesn't fit, each test stacks and its own labels appear. */
-.tests { container-type: inline-size; display: grid; gap: 12px; }
-.tests ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.tests-head, .test-case { display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) 64px 52px 32px; gap: 8px 12px; align-items: start; }
-.tests-head { font-size: var(--fs-caption); color: var(--text-secondary); margin-bottom: -8px; }
-.test-number { line-height: 32px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.test-case textarea { min-height: 54px; max-height: 240px; field-sizing: content; font-family: var(--font-code); font-size: 13px; }
-.test-case .check { min-height: 32px; justify-self: center; }
+/* One line per test under shared headings. Where that doesn't fit, a test takes two lines and its own labels appear. */
+.test-editor { container-type: inline-size; display: grid; gap: 12px; }
+.test-editor ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.test-editor-head, .test-editor-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) 64px 52px 32px; gap: 8px 12px; align-items: start; }
+.test-editor-head { font-size: var(--fs-caption); color: var(--text-secondary); margin-bottom: -8px; }
+.test-editor-number { line-height: 32px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.test-editor-row textarea.input { min-height: 50px; max-height: 240px; field-sizing: content; font-family: var(--font-code); font-size: 13px; }
+.test-editor-row .check { min-height: 32px; justify-self: center; }
 @container (min-width: 621px) {
-  .test-case .field > label, .test-case .check span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .test-editor-row .field > label, .test-editor-row .check span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @container (max-width: 620px) {
-  .tests-head, .test-number { display: none; }
-  .test-case { grid-template-columns: minmax(0, 1fr) auto 32px; padding-top: 12px; border-top: 1px solid var(--border); align-items: end; }
-  .test-case .field:has(textarea) { grid-column: 1 / -1; }
+  .test-editor-head, .test-editor-number { display: none; }
+  .test-editor-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .test-editor-row .field:nth-of-type(2) { grid-column: span 2; }
+  .test-editor-row .field:has([type="number"]) { grid-template-columns: auto 72px; align-items: center; justify-content: start; gap: 4px 12px; }
+  .test-editor-row .check { justify-self: start; }
 }
 
-.try { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; align-items: start; }
-.try > * { min-width: 0; }
-.try-code { height: 300px; }
-.try-results { display: grid; gap: 8px; }
-.try-hint { display: grid; place-content: center; min-height: 300px; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.solution-head { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+.solution-head > :first-child { flex: 1 1 280px; }
+.solution-head .field { width: 150px; }
+.solution { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; align-items: start; }
+.solution > * { min-width: 0; }
+.solution-code { height: 300px; }
+.solution-results { display: grid; gap: 8px; }
+.solution-results .test-texts { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.solution-hint { display: grid; place-content: center; min-height: 300px; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
 
-.exam-questions { list-style: none; margin: 0; padding: 0; }
-.exam-question { display: grid; gap: 12px; padding: 20px 0; border-top: 1px solid var(--border); }
-.exam-question-bar { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; }
-.exam-question-bar .field { width: 110px; }
-.exam-question-bar .secondary { line-height: 32px; margin-left: 8px; }
-.exam-question-bar .row { margin-left: auto; }
-.exam-question summary { cursor: pointer; width: fit-content; min-height: 32px; line-height: 32px; border-radius: var(--radius); }
-.exam-question details[open] > summary { margin-bottom: 8px; }
+.question-list { list-style: none; margin: 0; padding: 0; }
+.question-item { display: grid; gap: 12px; padding: 20px 0; border-top: 1px solid var(--border); }
+.question-bar { display: flex; align-items: start; gap: 8px; flex-wrap: wrap; }
+.question-bar .field { grid-template-columns: auto 88px; align-items: center; gap: 4px 12px; }
+.question-bar .field .error { grid-column: 1 / -1; }
+.question-bar > .secondary { line-height: 32px; margin-left: 8px; }
+.question-bar .row { margin-left: auto; }
+.question-item summary { cursor: pointer; width: fit-content; line-height: 32px; border-radius: var(--radius); }
+.question-item details[open] > summary { margin-bottom: 8px; }
 
-.dialog:has(.picker) { width: min(820px, calc(100vw - 32px)); }
-.picker { display: grid; gap: 12px; grid-template-rows: auto minmax(0, 1fr) auto; height: min(560px, calc(100vh - 220px)); align-content: start; }
-.picker ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
-.picker li + li { border-top: 1px solid var(--border); }
-.pick { display: grid; grid-template-columns: 18px minmax(0, 1fr) 150px; gap: 12px; align-items: start; padding: 10px 12px; cursor: pointer; }
-.pick:hover { background: var(--subtle-hover); }
-.pick:has(:checked) { background: var(--accent-soft); }
-.pick input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); }
-.pick .clamp { -webkit-line-clamp: 2; }
-.pick-facts { display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
-.picker-count { margin-right: auto; align-self: center; }
+.dialog:has(.bank-picker) { width: min(820px, calc(100vw - 32px)); }
+.bank-picker { display: grid; gap: 12px; grid-template-rows: auto minmax(0, 1fr) auto; height: min(560px, calc(100vh - 220px)); }
+.bank-picker ul { align-self: start; max-height: 100%; list-style: none; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.bank-picker li + li { border-top: 1px solid var(--border); }
+.bank-pick { display: grid; grid-template-columns: 18px minmax(0, 1fr) 150px; gap: 12px; align-items: start; padding: 10px 12px; cursor: pointer; }
+.bank-pick:hover { background: var(--subtle-hover); }
+.bank-pick:has(:checked) { background: var(--accent-soft); }
+.bank-pick input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); }
+.bank-pick .bank-excerpt { -webkit-line-clamp: 2; }
+.bank-pick-facts { display: grid; gap: 2px; font-variant-numeric: tabular-nums; }

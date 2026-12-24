@@ -14,13 +14,13 @@ export function TestCasesEditor({ of, tests, showErrors = false, readOnly = fals
   const set = (index: number, patch: Partial<TestCaseDto>) => onChange(tests.map((t, i) => (i === index ? { ...t, ...patch } : t)));
 
   return (
-    <div className="tests">
+    <div className="test-editor">
       {tests.length === 0
         ? <p className="secondary">No test cases. Without them, someone has to mark every answer by hand.</p>
         : (
           <>
             <p className="secondary">Students see the samples; the rest stay hidden. A test with weight 2 counts twice.</p>
-            <div className="tests-head" aria-hidden="true">
+            <div className="test-editor-head" aria-hidden="true">
               <span /><span>Input</span><span>Expected output</span><span>Weight</span><span>Sample</span>
             </div>
             <ol>
@@ -28,8 +28,8 @@ export function TestCasesEditor({ of, tests, showErrors = false, readOnly = fals
                 const name = of ? `${of}, test ${i + 1}` : `Test ${i + 1}`;
                 const errorIn = (field: 'input' | 'expected' | 'weight') => (problem?.index === i && problem.field === field ? problem.message : undefined);
                 return (
-                  <li key={i} className="test-case">
-                    <span className="test-number" aria-hidden="true">{i + 1}</span>
+                  <li key={i} className="test-editor-row">
+                    <span className="test-editor-number" aria-hidden="true">{i + 1}</span>
                     <TextArea label={`${name} input`} rows={2} wrap="off" spellCheck={false} readOnly={readOnly} value={t.input} error={errorIn('input')}
                       autoFocus={added.current && i === tests.length - 1} onChange={e => set(i, { input: e.target.value })} />
                     <TextArea label={`${name} expected output`} rows={2} wrap="off" spellCheck={false} readOnly={readOnly} value={t.expected} error={errorIn('expected')}

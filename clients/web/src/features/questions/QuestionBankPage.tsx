@@ -37,15 +37,15 @@ function BankList() {
       header: 'Title', width: '40%', cell: q => (
         <div className="bank-title">
           <Link to={editLink(q.id)}>{q.title}</Link>
-          <span className="secondary caption clamp">{q.text}</span>
+          <span className="secondary caption bank-excerpt">{q.text}</span>
         </div>
       ),
     },
-    { header: 'Subject', cell: q => nameOf(m.subjects, q.subjectId) || <span className="secondary">None</span> },
+    { header: 'Subject', cell: q => nameOf(m.subjects, q.subjectId) || none },
     { header: 'Difficulty', cell: q => <DifficultyMark value={q.difficulty} /> },
     { header: 'Marks', cell: q => q.marks },
     { header: 'Tests', cell: q => q.testCases.length || <span className="secondary">None</span> },
-    { header: 'Used in', cell: q => (q.usedInExams ? count(q.usedInExams, 'exam') : <span className="secondary">No exam yet</span>) },
+    { header: 'Used in', cell: q => (q.usedInExams ? count(q.usedInExams, 'exam') : none) },
     {
       header: 'Owner', cell: q => (
         <div className="bank-title">
@@ -90,6 +90,8 @@ function BankList() {
     </>
   );
 }
+
+const none = <span className="secondary"><span aria-hidden="true">–</span><span className="sr-only">None</span></span>;
 
 const Header = ({ children }: { children?: React.ReactNode }) => (
   <div className="page-header"><h1 className="title">Question bank</h1>{children}</div>
