@@ -11,7 +11,7 @@ export const idOf = (d: FormData, name: string) => Number(d.get(name)) || null;
 // A form with native, uncontrolled inputs named after the API's fields. The server's messages land next to the field they are
 // about; the ones without a field on this form go in the bar.
 export function useForm<T>(save: (data: FormData) => Promise<T>, onSaved?: (result: T) => void) {
-  const m = useMutation({ mutationFn: save, onSuccess: onSaved });
+  const m = useMutation({ mutationFn: save, onSuccess: onSaved, gcTime: 0 }); // the data may hold a password: forget it with the form
   const errors = (m.error instanceof ApiError && m.error.errors) || {};
   const elsewhere = Object.entries(errors).filter(([field]) => !m.variables?.has(field)).flatMap(([, messages]) => messages);
   const barError = elsewhere.length > 0 ? new ApiError(400, 'Not saved.', elsewhere.join(' ')) : Object.keys(errors).length > 0 ? null : m.error;

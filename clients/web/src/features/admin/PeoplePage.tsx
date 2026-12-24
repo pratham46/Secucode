@@ -8,6 +8,7 @@ import { Badge, Button, DataTable, EmptyState, ErrorBar, Pager, Select, Spinner,
 import { useRoles } from './AssignmentFields';
 import { ImportPeople } from './ImportPeople';
 import { NewPerson } from './NewPerson';
+import { withParams } from './peopleLinks';
 import { Person } from './Person';
 import { inactiveLabel, periodText } from './roleRules';
 import type { RoleDto } from './types';
@@ -34,18 +35,6 @@ export function PeoplePage() {
         : <PeopleList {...shared} />}
     </div>
   );
-}
-
-// The same address with some parameters changed; '' removes one.
-export function withParams(params: URLSearchParams, patch: Record<string, string>): string {
-  const next = new URLSearchParams(params);
-  for (const [k, v] of Object.entries(patch)) if (v) next.set(k, v); else next.delete(k);
-  return `?${next}`;
-}
-
-export function BackToPeople() {
-  const [params] = useSearchParams();
-  return <Link className="back" to={withParams(params, { person: '', view: '', added: '' })}>← People</Link>;
 }
 
 function PeopleList({ masters, roles }: { masters: Masters; roles: RoleDto[] }) {
@@ -91,14 +80,14 @@ function PeopleList({ masters, roles }: { masters: Masters; roles: RoleDto[] }) 
         <ul className="plain">
           {u.assignments.map(a => (
             <li key={a.id}>
-              {a.roleName} <span className="secondary">{scopeLabel(masters, a)}{periodText(a) && `, ${periodText(a).toLowerCase()}`}</span>{' '}
+              {a.roleName} <span className="secondary where">{scopeLabel(masters, a)}{periodText(a) && `, ${periodText(a).toLowerCase()}`}</span>{' '}
               {inactiveLabel(a) && <Badge tone="warning">{inactiveLabel(a)}</Badge>}
             </li>
           ))}
         </ul>
       ),
     },
-    { header: 'Account', width: '140px', cell: u => u.isActive ? <span className="secondary">Active</span> : <Badge tone="danger">Deactivated</Badge> },
+    { header: 'Account', width: '120px', cell: u => u.isActive ? <span className="secondary">Active</span> : <Badge tone="danger">Deactivated</Badge> },
   ];
 
   return (

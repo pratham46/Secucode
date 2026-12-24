@@ -2,9 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import { Badge, Button, Card, Checkbox, EmptyState, ErrorBar, InfoBar, Spinner } from '../../ui';
+import { Button, Card, Checkbox, EmptyState, ErrorBar, InfoBar, Spinner } from '../../ui';
 import { COLUMNS, decodeText, MAX_ROWS, readPeople, TEMPLATE, type PeopleFile, type PersonRow } from './csv';
-import { BackToPeople, withParams } from './PeoplePage';
+import { BackToPeople, withParams } from './peopleLinks';
 import type { ImportResult } from './types';
 
 const people = (n: number) => (n === 1 ? '1 person' : `${n} people`);
@@ -20,6 +20,7 @@ export function ImportPeople() {
   const [added, setAdded] = useState(0);
 
   const send = useMutation({
+    gcTime: 0, // its variables hold every password in the file
     mutationFn: async ({ rows, dryRun }: { rows: PersonRow[]; dryRun: boolean }) => {
       const sent = rows.filter(r => !r.problem);
       const result = sent.length === 0 ? { created: 0, errors: [] }
@@ -141,7 +142,7 @@ function Preview({ file, send, onBack }: { file: PeopleFile & { name: string }; 
           <strong>{file.name}</strong>
           <div className="secondary" role="status">
             {checking ? `Checking ${people(file.rows.length)}…`
-              : importing ? `Adding ${people(file.rows.length)}. A full file takes up to a minute; keep this page open.`
+              : importing ? `Adding ${people(file.rows.length)}. A full file can take a minute or two; keep this page open.`
               : bad > 0 ? <><span className="bad">{bad === 1 ? '1 row needs' : `${bad} rows need`} fixing</span> of {file.rows.length}. Nobody is added until every row is right.</>
               : problems ? `${people(file.rows.length)}, no problems found.` : people(file.rows.length)}
           </div>
@@ -161,8 +162,7 @@ function Preview({ file, send, onBack }: { file: PeopleFile & { name: string }; 
           <table className="table import-table">
             <caption className="sr-only">Rows in {file.name}</caption>
             <thead><tr>
-              <th scope="col" className="num">Row</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th>
-              <th scope="col">Department</th><th scope="col">Year</th><th scope="col">Batch</th><th scope="col">Password</th><th scope="col">PIN</th>
+              <th scope="col" className="num">Row</th><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Email</th><th scope="col">Sign-in</th>
             </tr></thead>
             {rows.map(r => <PreviewRow key={r.line} row={r} problems={problems?.get(r.line) ?? []} />)}
           </table>
@@ -172,22 +172,24 @@ function Preview({ file, send, onBack }: { file: PeopleFile & { name: string }; 
   );
 }
 
-const Given = ({ value }: { value: string }) => value.trim() ? <span className="secondary">Given</span> : <span className="secondary">None</span>;
-
 function PreviewRow({ row: { line, cells, problem }, problems }: { row: PersonRow; problems: string[] }) {
+  const place = [cells.department, cells.year, cells.batch].map(c => c.trim()).filter(Boolean).join(' · ');
+  // The password and PIN are only ever named, never shown.
+  const secrets = [cells.password && 'Password', cells.pin.trim() && 'PIN'].filter(Boolean).join(' and ');
   return (
     <tbody data-bad={problems.length > 0 || undefined}>
       <tr>
         <td className="num">{line}</td>
         {/* In a shifted row any cell could be the password, so none is shown. */}
-        {problem ? <td colSpan={8} className="secondary">Not shown: its values are in the wrong columns.</td> : <>
+        {problem ? <td colSpan={4} className="secondary">Not shown: its values are in the wrong columns.</td> : <>
           <td><div className="who"><span>{cells.fullName}</span><span className="caption secondary">{cells.username}</span></div></td>
-          <td className="wrap">{cells.email}</td><td>{cells.role}</td><td>{cells.department}</td><td>{cells.year}</td><td>{cells.batch}</td>
-          <td><Given value={cells.password} /></td><td><Given value={cells.pin} /></td>
+          <td><div className="who"><span>{cells.role}</span><span className="caption secondary">{place}</span></div></td>
+          <td>{cells.email}</td>
+          <td className="secondary">{secrets || 'Nothing given'}</td>
         </>}
       </tr>
       {problems.length > 0 && (
-        <tr className="why"><td /><td colSpan={8}><Badge tone="danger">Fix</Badge> {problems.join(' ')}</td></tr>
+        <tr className="why"><td /><td colSpan={4}><ul className="plain">{problems.map(p => <li key={p}>{p}</li>)}</ul></td></tr>
       )}
     </tbody>
   );

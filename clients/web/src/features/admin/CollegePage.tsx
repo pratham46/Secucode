@@ -78,7 +78,7 @@ function MasterList({ kind, label, one, example, about }: { kind: MasterKind; la
       <p className="secondary">{about}</p>
       <form className="add-row" key={added} onSubmit={add.onSubmit}>
         <TextField name="name" label={`New ${one}`} placeholder={`e.g. ${example}`} required maxLength={100} autoComplete="off" autoFocus={added > 0} error={add.error('name')} />
-        {seats(add.error('capacity'))}
+        {rooms && <div className="seats">{seats(add.error('capacity'))}</div>}
         <Button type="submit" variant="primary" busy={add.busy}>Add {one}</Button>
       </form>
       {add.bar}

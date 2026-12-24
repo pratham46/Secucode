@@ -7,7 +7,7 @@ import { scopeLabel, type Masters } from '../../lib/masters';
 import { Badge, Button, Card, ErrorBar, InfoBar, Spinner, TextField } from '../../ui';
 import { AssignmentFields, assignmentOf, PeriodFields } from './AssignmentFields';
 import { FormDialog, secretOf, SecretField, textOf, useForm } from './form';
-import { BackToPeople } from './PeoplePage';
+import { BackToPeople } from './peopleLinks';
 import { assignableRoles, inactiveLabel, periodText } from './roleRules';
 import type { RoleDto } from './types';
 

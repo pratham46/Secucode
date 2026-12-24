@@ -15,7 +15,8 @@ a.btn { text-decoration: none; }
 .count { font-variant-numeric: tabular-nums; }
 
 .people-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-.who { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.who { display: grid; min-width: 0; overflow-wrap: break-word; }
+.where { display: inline-block; } /* moves to the next line whole */
 .who a { font-weight: 600; color: var(--text-primary); text-decoration: none; justify-self: start; }
 .who a:hover { color: var(--accent); text-decoration: underline; }
 .person-title { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
@@ -39,13 +40,13 @@ a.btn { text-decoration: none; }
 .columns dd { margin: 0; }
 .import-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; position: sticky; top: 0; z-index: 1; }
 .bad { color: var(--danger); font-weight: 600; }
-.import-table .wrap { overflow-wrap: anywhere; }
-.import-table tbody tr:last-child td { border-bottom: 1px solid var(--border); }
-.import-table tbody:last-child tr:last-child td { border-bottom: 0; }
-.import-table tbody[data-bad] { background: var(--danger-soft); }
-.import-table tbody[data-bad] tr:first-child td { border-bottom: 0; padding-bottom: 4px; }
-.import-table tbody tr:hover { background: none; }
-.import-table .why td { padding-top: 0; }
+/* One tbody per person, so a person and what's wrong with them stay together. */
+.table.import-table tbody tr:last-child td { border-bottom: 1px solid var(--border); }
+.table.import-table tbody:last-child tr:last-child td { border-bottom: 0; }
+.table.import-table tbody[data-bad] tr:first-child td { border-bottom: 0; padding-bottom: 4px; }
+.table.import-table tbody tr:hover { background: none; }
+.table.import-table tbody .why td { padding-top: 0; color: var(--danger); }
+.import-table [data-bad] .num { color: var(--danger); font-weight: 600; }
 
 .roles { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
 .role-list { display: grid; gap: 2px; }
@@ -77,14 +78,15 @@ a.btn { text-decoration: none; }
 
 .add-row { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .add-row .field { flex: 1 1 240px; }
-.add-row .field.seats, .add-row .seats .field { flex: 0 0 120px; }
+.add-row .seats { flex: 0 0 120px; }
 .add-row .btn { margin-top: 24px; } /* level with the input, under the label's line */
 .setup { max-width: 760px; }
 .switch-row { display: grid; gap: 4px; }
 .switch-row .secondary { padding-left: 48px; }
 
-@media (max-width: 1099px) {
-  .split, .roles { grid-template-columns: minmax(0, 1fr); }
-}
+.settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 
-.secret-form { max-width: 400px; }
+@media (max-width: 1099px) {
+  .split, .roles, .settings { grid-template-columns: minmax(0, 1fr); }
+  .role-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

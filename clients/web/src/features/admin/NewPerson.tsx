@@ -7,7 +7,7 @@ import type { Masters } from '../../lib/masters';
 import { Button, Card, TextField } from '../../ui';
 import { AssignmentFields, assignmentOf } from './AssignmentFields';
 import { secretOf, SecretField, textOf, useForm } from './form';
-import { BackToPeople, withParams } from './PeoplePage';
+import { BackToPeople, withParams } from './peopleLinks';
 import { assignableRoles } from './roleRules';
 import type { RoleDto } from './types';
 

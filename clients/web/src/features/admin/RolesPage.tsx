@@ -141,7 +141,7 @@ function RoleFields({ role, maxRank, error }: { role?: RoleDto; maxRank: number;
       <TextField name="name" label="Name" required minLength={2} maxLength={100} defaultValue={role?.name} autoFocus error={error('name')} />
       <TextArea name="description" label="Description (optional)" maxLength={500} rows={2} defaultValue={role?.description ?? ''} error={error('description')} />
       {role?.isStudent ? <p className="secondary">The Student role always has rank 0 and is given for a batch.</p> : <>
-        <TextField name="rank" label="Rank" type="number" min={1} max={Math.min(999, maxRank)} required defaultValue={role?.rank ?? 350} error={error('rank')}
+        <TextField name="rank" label="Rank" type="number" min={1} max={Math.min(999, maxRank)} required defaultValue={role?.rank ?? Math.min(350, maxRank)} error={error('rank')}
           hint={`1 to ${Math.min(999, maxRank)}. HOD is 700 and Faculty 300 unless you changed them.`} />
         <fieldset className="levels">
           <legend>Can be given for</legend>
