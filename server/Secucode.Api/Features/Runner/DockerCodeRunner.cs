@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Net;
 using System.Text;
 using Docker.DotNet;
 using Docker.DotNet.Models;
@@ -158,7 +159,29 @@ public sealed class DockerCodeRunner : ICodeRunner, IDisposable
         if (existing.Count > 0)
             return;
         var parts = image.Split(':', 2);
-        await _docker.Images.CreateImageAsync(
-            new ImagesCreateParameters { FromImage = parts[0], Tag = parts.Length > 1 ? parts[1] : "latest" }, null, new Progress<JSONMessage>());
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                // Docker answers 200 as soon as the download starts, so a later failure is only a message in the stream.
+                var result = new PullResult();
+                await _docker.Images.CreateImageAsync(
+                    new ImagesCreateParameters { FromImage = parts[0], Tag = parts.Length > 1 ? parts[1] : "latest" }, null, result);
+                if (result.Error is not null)
+                    throw new DockerApiException(HttpStatusCode.InternalServerError, $"Couldn't download {image}: {result.Error}");
+                return;
+            }
+            catch (DockerApiException) when (attempt < 3)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2 * attempt));
+            }
+        }
+    }
+
+    // Not Progress<T>: that one reports on another thread, possibly after the download has returned.
+    private sealed class PullResult : IProgress<JSONMessage>
+    {
+        public string? Error { get; private set; }
+        public void Report(JSONMessage message) => Error ??= message.Error?.Message ?? message.ErrorMessage;
     }
 }
