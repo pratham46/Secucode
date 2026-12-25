@@ -95,8 +95,9 @@ public sealed class GradingService(IServiceScopeFactory scopes, TestRunner tests
             return; // edited while the tests ran: the next pass uses the new tests
 
         var g = await Grades.GetOrAddAsync(db, id, ct);
-        g.MaxMarks = q.Marks;
-        g.AutoMarks = results.Count == 0 ? null : Grades.Marks(q.Marks, results);
+        if (!(g.ManualMarks > q.Marks)) // marks given by hand out of a higher maximum keep it: 18 of 20 must not become 18 of 10
+            g.MaxMarks = q.Marks;
+        g.AutoMarks = results.Count == 0 ? null : Grades.Marks(g.MaxMarks, results);
         g.Results = results;
         g.AutoGradedAt = time.UtcNow();
         await db.SaveChangesAsync(ct);

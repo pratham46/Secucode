@@ -95,6 +95,14 @@ public sealed class LocalCodeRunner(IOptions<RunnerOptions> options) : ICodeRunn
                 proc.Kill(entireProcessTree: true);
                 await proc.WaitForExitAsync(CancellationToken.None);
             }
+            try
+            {
+                await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None);
+            }
+            catch (TimeoutException) // it left a child behind that keeps the output open
+            {
+                return new RunResult("", "", -1, true, 0);
+            }
             return new RunResult(await stdoutTask, await stderrTask, timedOut ? -1 : proc.ExitCode, timedOut, 0);
         }
     }

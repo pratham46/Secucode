@@ -33,8 +33,8 @@ public sealed class Notifier(AppDbContext db, TimeProvider time, IHubContext<Exa
         var now = time.UtcNow();
         var had = before is { IsActive: true } && before.EndsAt > now ? await StudentsInAsync(before.Target) : [];
         var have = after is { IsActive: true } && after.EndsAt > now ? await StudentsInAsync(after.Target) : [];
-        if (have.Except(had).ToList() is { Count: > 0 } added)
-            Add(added, NotificationKind.ExamScheduled, $"New exam: {after!.Title}", "Its time and place are in your exam list.", "/exams");
+        if (have.Except(had).ToList() is { Count: > 0 } added) // not new to those who took it before it was switched off and on
+            Add(added.Except(await db.Attempts.Where(a => a.ExamId == after!.Id).Select(a => a.StudentId).ToListAsync()), NotificationKind.ExamScheduled, $"New exam: {after!.Title}", "Its time and place are in your exam list.", "/exams");
         if (before is not null && after is not null && (before.StartsAt, before.EndsAt, before.RoomId) != (after.StartsAt, after.EndsAt, after.RoomId))
         {
             var moved = (before.StartsAt, before.EndsAt) != (after.StartsAt, after.EndsAt);

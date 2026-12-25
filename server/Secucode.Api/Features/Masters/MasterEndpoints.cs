@@ -75,7 +75,7 @@ public static class MasterEndpoints
             var item = await db.Set<T>().FindAsync(id) ?? throw ApiException.NotFound(entityType);
             foreach (var inUse in usages)
                 if (await inUse(db, id))
-                    throw ApiException.Conflict($"This {entityType.ToLowerInvariant()} is in use and can't be deleted.");
+                    throw ApiException.Conflict($"This {(entityType == "Class" ? "year" : entityType.ToLowerInvariant())} is in use and can't be deleted.");
 
             db.Set<T>().Remove(item);
             audit.Record(caller.UserId, $"{path}.delete", entityType, item.Id, before: Snapshot(item), branchId: isDepartment ? item.Id : null);

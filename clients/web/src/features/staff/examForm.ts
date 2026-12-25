@@ -18,6 +18,7 @@ export interface ExamForm {
   roomId: string;
   invigilatorId: string;
   passPercent: string;
+  version: string | null; // of the exam as loaded, so saving can't undo someone else's change
   allowQuestionEditAfterAttempts: boolean;
   allowAttemptReset: boolean;
   allowAttemptReopen: boolean;
@@ -49,7 +50,7 @@ export function emptyForm(now = new Date()): ExamForm {
   return {
     title: '', startsAt: toLocalInput(start.toISOString()), endsAt: toLocalInput(end.toISOString()), durationMinutes: '60',
     mode: 'DesktopOnly', isActive: true, branchId: '', classId: '', batchId: '',
-    subjectId: '', roomId: '', invigilatorId: '', passPercent: '40',
+    subjectId: '', roomId: '', invigilatorId: '', passPercent: '40', version: null,
     allowQuestionEditAfterAttempts: true, allowAttemptReset: true, allowAttemptReopen: true, allowTimeExtension: true,
     questions: [newQuestion()],
   };
@@ -61,7 +62,7 @@ export function formFromExam(e: ExamDto): ExamForm {
   return {
     title: e.title, startsAt: toLocalInput(e.startsAt), endsAt: toLocalInput(e.endsAt), durationMinutes: String(e.durationMinutes),
     mode: e.mode, isActive: e.isActive, branchId: String(e.branchId), classId: idText(e.classId), batchId: idText(e.batchId),
-    subjectId: idText(e.subjectId), roomId: idText(e.roomId), invigilatorId: idText(e.invigilatorId), passPercent: String(e.passPercent),
+    subjectId: idText(e.subjectId), roomId: idText(e.roomId), invigilatorId: idText(e.invigilatorId), passPercent: String(e.passPercent), version: e.version,
     allowQuestionEditAfterAttempts: e.allowQuestionEditAfterAttempts, allowAttemptReset: e.allowAttemptReset,
     allowAttemptReopen: e.allowAttemptReopen, allowTimeExtension: e.allowTimeExtension,
     questions: [...(e.questions ?? [])].sort((a, b) => a.sortOrder - b.sortOrder).map(q => newQuestion(q.text, q.id, { marks: String(q.marks), testCases: q.testCases ?? [], bankQuestionId: q.bankQuestionId })),
@@ -92,7 +93,7 @@ export function toRequest(f: ExamForm): ExamRequest {
     title: f.title.trim(), startsAt: fromLocalInput(f.startsAt), endsAt: fromLocalInput(f.endsAt),
     durationMinutes: Number(f.durationMinutes), mode: f.mode, isActive: f.isActive,
     branchId: Number(f.branchId), classId: optionalId(f.classId), batchId: optionalId(f.batchId),
-    subjectId: optionalId(f.subjectId), roomId: optionalId(f.roomId), invigilatorId: optionalId(f.invigilatorId), passPercent: Number(f.passPercent),
+    subjectId: optionalId(f.subjectId), roomId: optionalId(f.roomId), invigilatorId: optionalId(f.invigilatorId), passPercent: Number(f.passPercent), version: f.version,
     allowQuestionEditAfterAttempts: f.allowQuestionEditAfterAttempts, allowAttemptReset: f.allowAttemptReset,
     allowAttemptReopen: f.allowAttemptReopen, allowTimeExtension: f.allowTimeExtension,
     questions: f.questions.filter(q => q.text.trim()).map(q => ({

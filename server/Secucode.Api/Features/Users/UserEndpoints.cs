@@ -39,7 +39,7 @@ public static class UserEndpoints
         // ponytail: visibility is filtered in memory; fine for one college, push into SQL if users reach tens of thousands
         var visible = new List<User>();
         foreach (var u in await q.OrderBy(u => u.Username).ToListAsync())
-            if (await caller.CanManageUserAsync(Capability.ManageUsers, u) || await caller.CanManageUserAsync(Capability.AssignRoles, u))
+            if (await caller.CanSeeUserAsync(u))
                 visible.Add(u);
 
         var p = Math.Max(page ?? 1, 1);
@@ -93,7 +93,7 @@ public static class UserEndpoints
     private static async Task<UserDto> GetAsync(int id, AppDbContext db, Caller caller)
     {
         var user = await FindAsync(db, id) ?? throw ApiException.NotFound("User");
-        if (!await caller.CanManageUserAsync(Capability.ManageUsers, user) && !await caller.CanManageUserAsync(Capability.AssignRoles, user))
+        if (!await caller.CanSeeUserAsync(user))
             throw ApiException.NotFound("User");
         return user.ToDto(caller.Today);
     }
@@ -155,8 +155,8 @@ public static class UserEndpoints
     private static async Task<User> ManageableAsync(AppDbContext db, Caller caller, int id)
     {
         var user = await FindAsync(db, id) ?? throw ApiException.NotFound("User");
-        if (!await caller.CanManageUserAsync(Capability.ManageUsers, user))
-            throw ApiException.Forbidden("You can't manage this user.");
+        if (!await caller.CanManageUserAsync(user))
+            throw ApiException.Forbidden("You can't manage this user. All their roles must be below yours and in your part of the college.");
         return user;
     }
 

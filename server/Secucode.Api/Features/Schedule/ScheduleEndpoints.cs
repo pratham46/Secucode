@@ -50,7 +50,7 @@ public static class ScheduleEndpoints
         };
         await ValidateSlot(exam)
             .Rule(exam.Target.IsValidShape, "batchId", "A batch needs a year.")
-            .CheckReferencesAsync(db, req.RoomId, req.InvigilatorId);
+            .CheckReferencesAsync(db, caller, req.RoomId, null); // nothing is saved, and whoever invigilates now may have left
         return (await Clashes.FindAsync(db, caller.Today, [exam])).GetValueOrDefault(exam.Id) ?? [];
     }
 
@@ -69,7 +69,7 @@ public static class ScheduleEndpoints
         await ValidateSlot(exam)
             .Rule(exam.EndsAt <= exam.StartsAt || exam.EndsAt > time.UtcNow(), "endsAt", "That time is already over.")
             .Rule((req.Reason?.Trim().Length ?? 0) <= 500, "reason", "The reason can be up to 500 characters.")
-            .CheckReferencesAsync(db, req.RoomId, req.InvigilatorId);
+            .CheckReferencesAsync(db, caller, req.RoomId, req.InvigilatorId == before.InvigilatorId ? null : req.InvigilatorId);
         if (await db.Attempts.AnyAsync(a => a.ExamId == id))
             throw ApiException.Conflict("Students have already started this exam, so it can't be moved.");
 
@@ -129,10 +129,10 @@ public static class ScheduleEndpoints
 
     private static Validator ValidateSlot(Exam e) => new Validator().Rule(e.EndsAt > e.StartsAt, "endsAt", "The exam must end after it starts.");
 
-    private static async Task CheckReferencesAsync(this Validator v, AppDbContext db, int? roomId, int? invigilatorId)
+    private static async Task CheckReferencesAsync(this Validator v, AppDbContext db, Caller caller, int? roomId, int? invigilatorId)
     {
         if (roomId is int r) v.Rule(await db.Rooms.AnyAsync(x => x.Id == r), "roomId", "That room doesn't exist.");
-        if (invigilatorId is int i) v.Rule(await ExamEndpoints.IsStaffMemberAsync(db, i), "invigilatorId", "The invigilator must be an active staff member.");
+        if (invigilatorId is int i) v.Rule(await ExamEndpoints.IsStaffMemberAsync(db, i, caller.Today), "invigilatorId", "The invigilator must be an active staff member.");
         v.ThrowIfInvalid();
     }
 }

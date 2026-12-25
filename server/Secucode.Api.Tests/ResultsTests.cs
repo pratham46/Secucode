@@ -103,7 +103,7 @@ public sealed class ResultsTests(ApiFixture api)
     [Fact]
     public async Task Publishing_waits_until_everyone_is_done_and_marked()
     {
-        var x = await SetupAsync();
+        var x = await SetupAsync(configure: e => e.IsActive = false);
         var (_, working) = await TookItAsync(x, null, AttemptStatus.InProgress);
         var (_, a) = await TookItAsync(x, null);
         var (_, b) = await TookItAsync(x, null);
@@ -124,6 +124,9 @@ public sealed class ResultsTests(ApiFixture api)
         var (student, attempt) = await TookItAsync(x, 5);
         var absent = await _world.UserAsync(RoleNames.Student, x.Section.Batch);
 
+        // The absent student could still start and would see marks at once, so not before the exam is over or switched off.
+        Assert.StartsWith("1 student can still start this exam.", await (await PublishAsync(x)).ExpectProblemAsync(HttpStatusCode.Conflict));
+        await (await x.Client.PatchJsonAsync($"/api/exams/{x.Exam.Id}/active", new SetActiveRequest(false))).ExpectAsync(HttpStatusCode.OK);
         await (await PublishAsync(x)).ExpectAsync(HttpStatusCode.NoContent);
 
         var note = Assert.Single(await NotificationsAsync(student.Id));
@@ -184,7 +187,7 @@ public sealed class ResultsTests(ApiFixture api)
     [Fact]
     public async Task Who_may_see_and_publish()
     {
-        var x = await SetupAsync();
+        var x = await SetupAsync(configure: e => e.IsActive = false);
         await TookItAsync(x, 5);
         var stranger = await _world.LoginAsync(await _world.UserAsync(RoleNames.Hod, (await _world.SectionAsync()).Department));
         var coordinator = await _world.LoginAsync(await _world.UserAsync(RoleNames.ClassCoordinator, x.Section.Year));

@@ -16,7 +16,7 @@ const exam = (over: Partial<ExamDto> = {}): ExamDto => ({
   id: 1, title: 'T', startsAt: '', endsAt: '', durationMinutes: 30, mode: 'WebAllowed', isActive: true,
   branchId: 1, classId: 2, batchId: null, createdBy: 99, createdByName: 'X',
   allowQuestionEditAfterAttempts: true, allowAttemptReset: true, allowAttemptReopen: true, allowTimeExtension: true,
-  questions: null, subjectId: null, roomId: null, invigilatorId: null, passPercent: 40, resultsPublishedAt: null, ...over,
+  questions: null, subjectId: null, roomId: null, invigilatorId: null, passPercent: 40, resultsPublishedAt: null, version: null, ...over,
 });
 
 describe('Session', () => {

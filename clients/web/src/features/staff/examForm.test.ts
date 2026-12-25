@@ -10,7 +10,7 @@ const exam: ExamDto = {
     { id: 11, text: 'Second', sortOrder: 1, marks: 10, testCases: null, bankQuestionId: null },
     { id: 10, text: 'First', sortOrder: 0, marks: 25, testCases: [{ input: '1', expected: '1', isSample: true, weight: 1 }], bankQuestionId: 4 },
   ],
-  subjectId: 6, roomId: null, invigilatorId: null, passPercent: 0, resultsPublishedAt: null,
+  subjectId: 6, roomId: null, invigilatorId: null, passPercent: 0, resultsPublishedAt: null, version: 'A1',
 };
 
 describe('examForm', () => {
@@ -36,7 +36,7 @@ describe('examForm', () => {
         { id: 10, text: 'First', marks: 25, testCases: [{ input: '1', expected: '1', isSample: true, weight: 1 }], bankQuestionId: 4 },
         { id: null, text: 'New', marks: 10, testCases: [], bankQuestionId: null },
       ],
-      subjectId: 6, roomId: null, invigilatorId: null, passPercent: 0,
+      subjectId: 6, roomId: null, invigilatorId: null, passPercent: 0, version: 'A1',
     });
   });
 

@@ -163,6 +163,6 @@ public sealed class PermissionTests(ApiFixture api)
     private Task<bool> CanManage(TestUser actor, TestUser target) => _world.AsCaller(actor, async (c, db) =>
     {
         var user = await db.Users.Include(u => u.Assignments).ThenInclude(x => x.Role).SingleAsync(u => u.Id == target.Id);
-        return await c.CanManageUserAsync(ManageUsers, user);
+        return await c.CanManageUserAsync(user);
     });
 }

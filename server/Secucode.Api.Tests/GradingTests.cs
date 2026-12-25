@@ -211,6 +211,13 @@ public sealed class GradingTests(ApiFixture api)
         var g = (await GradeAsync(x.Attempt.Id))!;
         Assert.Equal((10m, 6.5m, 20, "Good, but see me"), (g.AutoMarks, g.ManualMarks, g.MaxMarks, g.Comment));
 
+        // The question is worth less now, but 6.5 of 20 can't become 6.5 of 5.
+        await _world.WithDb(db => db.Questions.Where(q => q.ExamId == x.Exam.Id).ExecuteUpdateAsync(q => q.SetProperty(z => z.Marks, 5)));
+        await (await author.PostAsync($"/api/attempts/{x.Attempt.Id}/regrade", null)).ExpectAsync(HttpStatusCode.OK);
+        await PassAsync();
+        g = (await GradeAsync(x.Attempt.Id))!;
+        Assert.Equal((10m, 6.5m, 20), (g.AutoMarks, g.ManualMarks, g.MaxMarks));
+
         var cleared = await (await author.PutJsonAsync($"/api/attempts/{x.Attempt.Id}/grade", new GradeRequest(null, null))).ReadAsync<GradeDto>();
         Assert.Equal((10m, null, null, null), (cleared.Marks, cleared.ManualMarks, cleared.Comment, cleared.GradedByName));
     }

@@ -61,6 +61,10 @@ test('an exam from the question bank to the published result', async ({ browser 
   await student.goto('/results');
   await expect(student.getByRole('row').filter({ hasText: title })).toContainText('Not out yet');
 
+  // Aman could still start, so the teacher closes the exam before publishing.
+  await expect(teacher.getByRole('button', { name: /^Publish/ })).toBeDisabled();
+  expect((await api.patch(`/api/exams/${examId}/active`, { data: { isActive: false } })).ok()).toBe(true);
+  await teacher.reload();
   await teacher.getByRole('button', { name: /^Publish/ }).click();
   await teacher.getByRole('dialog').getByRole('button', { name: /^Publish/ }).click();
   await expect(teacher.getByRole('button', { name: /^Unpublish/ })).toBeVisible();

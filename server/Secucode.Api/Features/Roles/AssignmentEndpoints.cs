@@ -21,7 +21,7 @@ public static class AssignmentEndpoints
     private static async Task<List<AssignmentDto>> ListAsync(int id, AppDbContext db, Caller caller)
     {
         var user = await UserEndpoints.FindAsync(db, id) ?? throw ApiException.NotFound("User");
-        if (!await caller.CanManageUserAsync(Capability.ManageUsers, user) && !await caller.CanManageUserAsync(Capability.AssignRoles, user))
+        if (!await caller.CanSeeUserAsync(user))
             throw ApiException.NotFound("User");
         return user.Assignments.Select(a => a.ToDto(caller.Today)).ToList();
     }

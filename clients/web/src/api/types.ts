@@ -49,7 +49,7 @@ export interface ExamRequest {
   branchId: number; classId: number | null; batchId: number | null;
   allowQuestionEditAfterAttempts: boolean; allowAttemptReset: boolean; allowAttemptReopen: boolean; allowTimeExtension: boolean;
   questions: QuestionInput[];
-  subjectId: number | null; roomId: number | null; invigilatorId: number | null; passPercent: number;
+  subjectId: number | null; roomId: number | null; invigilatorId: number | null; passPercent: number; version: string | null;
 }
 
 export interface ExamDto {
@@ -57,7 +57,7 @@ export interface ExamDto {
   branchId: number; classId: number | null; batchId: number | null; createdBy: number; createdByName: string;
   allowQuestionEditAfterAttempts: boolean; allowAttemptReset: boolean; allowAttemptReopen: boolean; allowTimeExtension: boolean;
   questions: QuestionDto[] | null;
-  subjectId: number | null; roomId: number | null; invigilatorId: number | null; passPercent: number; resultsPublishedAt: string | null;
+  subjectId: number | null; roomId: number | null; invigilatorId: number | null; passPercent: number; resultsPublishedAt: string | null; version: string | null;
 }
 
 export interface StudentExamDto {

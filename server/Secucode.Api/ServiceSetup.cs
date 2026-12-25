@@ -94,10 +94,14 @@ public static class ServiceSetup
         services.AddScoped<Caller>();
         services.AddScoped<AuditWriter>();
         services.Configure<RunnerOptions>(config.GetSection("Runner"));
+        services.AddSingleton<DockerCodeRunner>();
+        services.AddSingleton<LocalCodeRunner>();
         services.AddSingleton<ICodeRunner>(sp =>
-            sp.GetRequiredService<IOptions<RunnerOptions>>().Value.Mode.Equals("Docker", StringComparison.OrdinalIgnoreCase)
-                ? ActivatorUtilities.CreateInstance<DockerCodeRunner>(sp)
-                : ActivatorUtilities.CreateInstance<LocalCodeRunner>(sp));
+        {
+            var o = sp.GetRequiredService<IOptions<RunnerOptions>>().Value;
+            var docker = o.Mode.Equals("Docker", StringComparison.OrdinalIgnoreCase);
+            return new QueuedCodeRunner(docker ? sp.GetRequiredService<DockerCodeRunner>() : sp.GetRequiredService<LocalCodeRunner>(), o.MaxAtOnce);
+        });
         services.AddSingleton<TestRunner>();
         services.AddRateLimiter(o =>
         {

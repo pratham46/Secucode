@@ -81,9 +81,11 @@ public static class AuthEndpoints
                 .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now)) == 1;
         if (rt.RevokedAt is not null || (!won && rt.ExpiresAt > now))
         {
-            // A rotated token came back: assume it was stolen and sign the user out everywhere.
-            await db.RefreshTokens.Where(t => t.UserId == rt.UserId && t.RevokedAt == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
+            // A rotated token came back: assume it was stolen and sign the user out everywhere. Once its own session
+            // is over there is nothing left to protect, and an old token must not be able to end later sessions.
+            if (rt.RevokedAt is null || await SessionIsOpenAsync(db, rt))
+                await db.RefreshTokens.Where(t => t.UserId == rt.UserId && t.RevokedAt == null)
+                    .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
             throw ApiException.Unauthorized("This session was already used. Please sign in again.");
         }
         if (rt.ExpiresAt <= now)
@@ -96,6 +98,16 @@ public static class AuthEndpoints
         var response = await IssueAsync(db, tokens, time, user, rt.Client, replacing: rt);
         await db.SaveChangesAsync();
         return response;
+    }
+
+    // Follows the token to the newest one of its session.
+    private static async Task<bool> SessionIsOpenAsync(AppDbContext db, RefreshToken rt)
+    {
+        var tokens = await db.RefreshTokens.Where(t => t.UserId == rt.UserId).Select(t => new { t.Id, t.ReplacedById, t.RevokedAt }).ToDictionaryAsync(t => t.Id);
+        var last = tokens[rt.Id];
+        while (last.ReplacedById is { } next)
+            last = tokens[next];
+        return last.RevokedAt is null;
     }
 
     private static async Task<IResult> LogoutAsync(RefreshRequest req, AppDbContext db, Caller caller, TimeProvider time)

@@ -24,6 +24,29 @@ public sealed class TestRunnerTests
     public void Only_trailing_space_is_forgiven(string expected, string actual, bool same) =>
         Assert.Equal(same, TestRunner.SameOutput(expected, actual));
 
+    private sealed class CountingRunner : ICodeRunner
+    {
+        private int _now;
+        public int Most;
+        public async Task<RunResult> RunAsync(RunRequest request, CancellationToken ct)
+        {
+            Most = Math.Max(Most, Interlocked.Increment(ref _now));
+            await Task.Delay(20, ct);
+            Interlocked.Decrement(ref _now);
+            return request.Code == "boom" ? throw new InvalidOperationException() : new RunResult("", "", 0, false, 0);
+        }
+    }
+
+    [Fact]
+    public async Task Runs_wait_for_a_place_and_give_it_back_even_after_a_failure()
+    {
+        var inner = new CountingRunner();
+        var queued = new QueuedCodeRunner(inner, 1);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => queued.RunAsync(new RunRequest("Python", "boom", null), default));
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => queued.RunAsync(new RunRequest("Python", "", null), default))).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(1, inner.Most);
+    }
+
     [Fact]
     public async Task Each_test_gets_its_own_result_in_order()
     {

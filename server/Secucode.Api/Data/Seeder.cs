@@ -80,7 +80,14 @@ public static class Seeder
     // wholeCollege adds a term of exams and results on top (DemoCollege).
     public static async Task SeedDemoAsync(this IServiceProvider services, bool wholeCollege = false)
     {
-        var adminPassword = services.GetRequiredService<IConfiguration>()["Seed:AdminPassword"];
+        var config = services.GetRequiredService<IConfiguration>();
+        if (wholeCollege && services.GetRequiredService<IHostEnvironment>().IsProduction() && !config.GetValue<bool>("Seed:AllowDemo"))
+        {
+            Console.Error.WriteLine("Refusing to add the demo college in Production: its 180 accounts have published passwords. If this server is only for a demo, set Seed__AllowDemo=true and run again.");
+            Environment.ExitCode = 1;
+            return;
+        }
+        var adminPassword = config["Seed:AdminPassword"];
         if (string.IsNullOrEmpty(adminPassword))
         {
             if (services.GetRequiredService<IHostEnvironment>().IsProduction())

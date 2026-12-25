@@ -40,6 +40,9 @@ public static class ResultsEndpoints
                 r.InProgress == 0 ? null : r.InProgress == 1 ? "1 attempt is still in progress" : $"{r.InProgress} attempts are still in progress",
                 r.Pending == 0 ? null : r.Pending == 1 ? "1 attempt has no marks yet" : $"{r.Pending} attempts have no marks yet",
             }.OfType<string>()) + ".");
+        // Published marks show as soon as an attempt is graded, so nobody may still be about to write.
+        if (exam.IsActive && time.UtcNow() < exam.EndsAt && r.Students > r.Appeared)
+            throw ApiException.Conflict($"{(r.Students - r.Appeared == 1 ? "1 student" : $"{r.Students - r.Appeared} students")} can still start this exam. Publish the results after it ends, or deactivate the exam first.");
 
         exam.ResultsPublishedAt = time.UtcNow();
         exam.ResultsPublishedBy = caller.UserId;

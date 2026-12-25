@@ -104,6 +104,18 @@ public sealed class AuthTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task An_old_token_cannot_end_the_sessions_that_came_after_its_own()
+    {
+        var u = await _world.UserAsync(RoleNames.Faculty, (await _world.SectionAsync()).Department);
+        var stolen = await _world.LoginResponseAsync(u);
+        var swapped = await (await Anonymous.PostJsonAsync("/api/auth/refresh", new RefreshRequest(stolen.RefreshToken))).ReadAsync<LoginResponse>();
+        var fresh = await (await _world.Client(swapped.AccessToken).PostJsonAsync("/api/auth/change-password", new ChangePasswordRequest(World.Password, "Brand-new9"))).ReadAsync<LoginResponse>();
+
+        await (await Anonymous.PostJsonAsync("/api/auth/refresh", new RefreshRequest(stolen.RefreshToken))).ExpectProblemAsync(HttpStatusCode.Unauthorized);
+        await (await Anonymous.PostJsonAsync("/api/auth/refresh", new RefreshRequest(fresh.RefreshToken))).ExpectAsync(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Refresh_tokens_expire_after_seven_days()
     {
         var u = await _world.UserAsync(RoleNames.Faculty, (await _world.SectionAsync()).Department);

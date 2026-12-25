@@ -55,4 +55,16 @@ Correctness review of the API (2 and the demo dates were run, the rest read from
 - [ ] Switching an exam off and on again tells students who already took it "New exam": `Notifier`
 - [ ] An exam whose invigilator was deactivated can't be saved: check the invigilator only when it changes
 
-Not finished: the review of the web app (stopped by the limit, continue it), merging `part/desktop` ("Check samples" in the exam window, worktree `.worktrees/desktop`), README, Docker-category API tests, desktop suite, one full `scripts/test-e2e.sh` run after the last fixes.
+Review of the web app. Open:
+
+- [ ] `.pair` and `.seats` are each used by two pages (`results.css`, `admin.css`, `live.css`)
+- [ ] `QuestionsEditor.tsx`: the test section closes while the teacher types the missing output
+- [ ] Live monitor, home and the student's exam list go blank on one failed refresh
+- [ ] `Notifications.tsx`: an open result page doesn't refresh when results come out; the bell can't close its own panel
+- [ ] Home links every exam to its editor, also for people who can't edit it
+- [ ] `MarksPanel.tsx`: saving rebuilds the form and loses a comment being typed; pass or fail uses a rounded percentage
+- [ ] New or deactivated staff stay missing or listed among invigilators for 5 minutes
+- [ ] `AuditPage.tsx`: a five-digit year crashes the page
+- [ ] Evidence boxes for people who may not view evidence; "Password changed" beside an error; cached data after someone else signs in; light green text below 4.5:1
+
+Desktop "Check samples" is merged (desktop suite 96 of 96). Not finished: README, Docker-category API tests, one full `scripts/test-e2e.sh` run after the last fixes.

@@ -97,7 +97,7 @@ public sealed class ExamEditorViewModel(ApiClient api, int? examId)
         return (new ExamRequest(Title.Trim(), ToUtc(StartDate.Value, start), ToUtc(EndDate.Value, end), minutes,
             AllowWeb ? ExamMode.WebAllowed : ExamMode.DesktopOnly, IsActive, branchId, Year?.Id, Batch?.Id,
             AllowQuestionEditAfterAttempts, AllowAttemptReset, AllowAttemptReopen, AllowTimeExtension, questions,
-            _loaded?.SubjectId, _loaded?.RoomId, _loaded?.InvigilatorId, _loaded?.PassPercent ?? 40), null);
+            _loaded?.SubjectId, _loaded?.RoomId, _loaded?.InvigilatorId, _loaded?.PassPercent, _loaded?.Version), null);
     }
 
     public Task<ExamDto> SaveAsync(ExamRequest request) =>

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Secucode.Api.Auth;
 using Secucode.Api.Data;
+using Secucode.Api.Data.Entities;
 using Secucode.Api.Tests.Infrastructure;
 using Secucode.Contracts;
 
@@ -105,6 +106,97 @@ public sealed class CollegePlatformTests(ApiFixture api)
         await (await client.GetAsync($"/api/exams/{exam.Id}/attempts")).ExpectAsync(HttpStatusCode.OK);
         await (await client.PatchJsonAsync($"/api/exams/{exam.Id}/active", new SetActiveRequest(false))).ExpectProblemAsync(HttpStatusCode.Forbidden);
         await (await (await _world.LoginAsync(colleague)).GetAsync($"/api/exams/{exam.Id}/attempts")).ExpectProblemAsync(HttpStatusCode.Forbidden);
+
+        // Whoever is no longer staff loses both, the invigilator and the author.
+        await _world.WithDb(db => db.RoleAssignments.Where(a => a.UserId == invigilator.Id || a.UserId == author.Id)
+            .ExecuteUpdateAsync(x => x.SetProperty(a => a.ValidTo, _world.Today.AddDays(-1))));
+        await (await client.GetAsync($"/api/exams/{exam.Id}")).ExpectProblemAsync(HttpStatusCode.NotFound);
+        await (await (await _world.LoginAsync(author)).DeleteAsync($"/api/exams/{exam.Id}")).ExpectProblemAsync(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task The_invigilator_sees_the_questions_only_once_the_exam_starts()
+    {
+        var s = await _world.SectionAsync();
+        var author = await _world.UserAsync(RoleNames.Faculty, s.Department);
+        var invigilator = await _world.UserAsync(RoleNames.Faculty, s.Department);
+        var client = await _world.LoginAsync(invigilator);
+        var later = await _world.ExamAsync(author.Id, s.Batch, startsIn: TimeSpan.FromMinutes(5), configure: e => e.InvigilatorId = invigilator.Id);
+        var open = await _world.ExamAsync(author.Id, s.Batch, configure: e => e.InvigilatorId = invigilator.Id);
+        async Task<ExamDto> Get(HttpClient c, Exam e) => await (await c.GetAsync($"/api/exams/{e.Id}")).ReadAsync<ExamDto>();
+
+        Assert.Null((await Get(client, later)).Questions);
+        Assert.NotNull((await Get(client, open)).Questions);
+        Assert.NotNull((await Get(await _world.LoginAsync(author), later)).Questions);
+    }
+
+    [Fact]
+    public async Task Saving_over_someone_elses_change_is_refused()
+    {
+        var s = await _world.SectionAsync();
+        var author = await _world.LoginAsync(await _world.UserAsync(RoleNames.Faculty, s.Department));
+        var exam = await (await author.PostJsonAsync("/api/exams", Request(s, new QuestionInput(null, "Q")))).ReadAsync<ExamDto>(HttpStatusCode.Created);
+        var loaded = await (await author.GetAsync($"/api/exams/{exam.Id}")).ReadAsync<ExamDto>();
+        var mine = Request(s, new QuestionInput(loaded.Questions![0].Id, "Q")) with { Title = "Mine", Version = loaded.Version };
+        await (await author.PutJsonAsync($"/api/exams/{exam.Id}", mine with { Title = "Theirs" })).ExpectAsync(HttpStatusCode.OK);
+
+        Assert.Contains("Someone else", await (await author.PutJsonAsync($"/api/exams/{exam.Id}", mine)).ExpectProblemAsync(HttpStatusCode.Conflict));
+
+        var now = await (await author.GetAsync($"/api/exams/{exam.Id}")).ReadAsync<ExamDto>();
+        Assert.Equal("Theirs", now.Title);
+        await (await author.PutJsonAsync($"/api/exams/{exam.Id}", mine with { Version = now.Version })).ExpectAsync(HttpStatusCode.OK);
+        await (await author.PutJsonAsync($"/api/exams/{exam.Id}", mine with { Version = null })).ExpectAsync(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task An_exam_whose_invigilator_left_can_still_be_edited_and_an_older_client_keeps_what_it_does_not_know()
+    {
+        var s = await _world.SectionAsync();
+        var author = await _world.UserAsync(RoleNames.Faculty, s.Department);
+        var gone = await _world.UserAsync(RoleNames.Faculty, s.Department, validTo: _world.Today.AddDays(-1));
+        var exam = await _world.ExamAsync(author.Id, s.Batch, configure: e => { e.InvigilatorId = gone.Id; e.PassPercent = 55; });
+        var client = await _world.LoginAsync(author);
+
+        var saved = await (await client.PutJsonAsync($"/api/exams/{exam.Id}", Request(s, new QuestionInput(null, "Q")) with { InvigilatorId = gone.Id, PassPercent = 60 })).ReadAsync<ExamDto>();
+        Assert.Equal((gone.Id, 60), (saved.InvigilatorId, saved.PassPercent));
+        saved = await (await client.PutJsonAsync($"/api/exams/{exam.Id}", Request(s, new QuestionInput(null, "Q")) with { PassPercent = null })).ReadAsync<ExamDto>();
+        Assert.Equal((gone.Id, 60), (saved.InvigilatorId, saved.PassPercent));
+
+        Assert.Equal(["invigilatorId"], await (await client.PostJsonAsync("/api/exams", Request(s, new QuestionInput(null, "Q")) with { InvigilatorId = gone.Id })).ValidationFieldsAsync());
+    }
+
+    [Fact]
+    public async Task Rewriting_a_question_someone_was_given_starts_a_new_one_and_a_corrected_test_does_not()
+    {
+        var s = await _world.SectionAsync();
+        var author = await _world.UserAsync(RoleNames.Faculty, s.Department);
+        var client = await _world.LoginAsync(author);
+        var exam = await _world.ExamAsync(author.Id, s.Batch, questions: 1, configure: e => { e.Questions[0].Marks = 30; e.Questions[0].TestCases = [new("1", "1")]; });
+        var attempt = await _world.AttemptAsync(exam.Id, (await _world.UserAsync(RoleNames.Student, s.Batch)).Id);
+        async Task<QuestionDto> Save(QuestionInput q) =>
+            Assert.Single((await (await client.PutJsonAsync($"/api/exams/{exam.Id}", Request(s, q))).ReadAsync<ExamDto>()).Questions!);
+
+        Assert.Equal(attempt.QuestionId, (await Save(new QuestionInput(attempt.QuestionId, "Question 1", TestCases: [new("1", "2")]))).Id); // a wrong test put right
+        Assert.Equal(attempt.QuestionId, (await Save(new QuestionInput(attempt.QuestionId, "Question one"))).Id); // a typo
+
+        var other = await Save(new QuestionInput(attempt.QuestionId, "Something else", TestCases: [new("7", "49")]));
+        Assert.NotEqual(attempt.QuestionId, other.Id);
+        Assert.Equal(30, other.Marks);
+        Assert.Contains("49", (await _world.LastAuditAsync()).AfterJson);
+        var old = await _world.WithDb(db => db.Questions.SingleAsync(q => q.Id == attempt.QuestionId));
+        Assert.Equal((true, "2"), (old.IsDeleted, old.TestCases.Single().Expected));
+    }
+
+    [Fact]
+    public async Task Another_departments_bank_question_cannot_be_used()
+    {
+        var (mine, theirs) = (await _world.SectionAsync(), await _world.SectionAsync());
+        var other = await _world.LoginAsync(await _world.UserAsync(RoleNames.Faculty, theirs.Department));
+        var bank = await (await other.PostJsonAsync("/api/question-bank", new BankQuestionRequest("Theirs", "Text", theirs.Department.BranchId!.Value, null, Difficulty.Easy, 10, [new("1", "1")])))
+            .ReadAsync<BankQuestionDto>(HttpStatusCode.Created);
+        var author = await _world.LoginAsync(await _world.UserAsync(RoleNames.Faculty, mine.Department));
+
+        Assert.Equal(["questions"], await (await author.PostJsonAsync("/api/exams", Request(mine, new QuestionInput(null, "Q", BankQuestionId: bank.Id)))).ValidationFieldsAsync());
     }
 
     [Fact]

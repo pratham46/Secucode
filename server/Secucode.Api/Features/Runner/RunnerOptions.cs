@@ -4,6 +4,7 @@ public sealed class RunnerOptions
 {
     public string Mode { get; set; } = "Local"; // "Local" or "Docker"
     public string? DockerEndpoint { get; set; }  // null = Docker's default for this OS
+    public int MaxAtOnce { get; set; } = Math.Max(4, Environment.ProcessorCount); // programs running at the same time, for the whole server
     public int CompileTimeoutSeconds { get; set; } = 10;
     public int RunTimeoutSeconds { get; set; } = 5;
     public int MaxOutputBytes { get; set; } = 65536;

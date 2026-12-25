@@ -70,6 +70,7 @@ public sealed class NotificationTests(ApiFixture api)
         await _world.AttemptAsync(taken.Id, studentUser.Id, AttemptStatus.Submitted);
 
         await staff.PatchJsonAsync($"/api/exams/{taken.Id}/active", new SetActiveRequest(false));
+        await (await staff.PatchJsonAsync($"/api/exams/{taken.Id}/active", new SetActiveRequest(true))).ExpectAsync(OK); // back on: not a new exam to them
         await (await staff.PostJsonAsync("/api/exams", Request(s, startsInHours: -48))).ExpectAsync(Created);
 
         Assert.Empty(await KindsAsync(student));

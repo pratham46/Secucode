@@ -61,6 +61,15 @@ public sealed class LocalRunnerTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_child_left_behind_cannot_hold_up_the_answer()
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var r = await Run(await SomeoneAsync(), "Python", "import subprocess, sys; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(20)'])");
+        Assert.True(r.TimedOut);
+        Assert.InRange(clock.Elapsed.TotalSeconds, 0, 15);
+    }
+
+    [Fact]
     public async Task Child_processes_do_not_see_server_secrets()
     {
         Environment.SetEnvironmentVariable("Jwt__Key", "leak-check");

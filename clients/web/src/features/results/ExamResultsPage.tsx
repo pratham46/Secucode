@@ -5,7 +5,7 @@ import type { ExamDto } from '../../api/types';
 import { useAuth, useSession } from '../../auth/AuthContext';
 import { formatDateTime, formatWindow } from '../../lib/format';
 import { scopeLabel, useMasters } from '../../lib/masters';
-import { Button, ErrorBar, EmptyState, InfoBar, Spinner, Stat, Tabs } from '../../ui';
+import { Button, ErrorBar, EmptyState, Spinner, Stat, Tabs } from '../../ui';
 import { Dialog } from '../../ui/Dialog';
 import { Marksheet } from './Marksheet';
 import { csvFileName, marksheetCsv } from './resultRows';
@@ -53,6 +53,7 @@ export function ExamResultsPage() {
   }
   const [e, r] = [exam.data, results.data];
   const over = Date.parse(r.endsAt) <= Date.now();
+  const canStart = over || !e.isActive ? 0 : r.students - r.appeared; // published marks show at once, so nobody may still be about to write
   const waiting = [
     r.inProgress > 0 && `${count(r.inProgress, 'student is', 'students are')} still working`,
     r.pending > 0 && `${count(r.pending, 'attempt has', 'attempts have')} no marks yet`,
@@ -73,10 +74,7 @@ export function ExamResultsPage() {
       title: 'Publish these results?',
       confirm: 'Publish results',
       body: (
-        <>
-          <p>{count(r.appeared, 'student gets', 'students get')} a notification and can see their marks, your comments and how each test went. Hidden tests stay hidden.</p>
-          {!over && <InfoBar kind="warning" title={`The exam is open until ${formatDateTime(r.endsAt)}.`}>Anyone who still takes it will see their marks as soon as they are ready.</InfoBar>}
-        </>
+        <p>{count(r.appeared, 'student gets', 'students get')} a notification and can see their marks, your comments and how each test went. Hidden tests stay hidden.</p>
       ),
     },
     unpublish: {
@@ -109,7 +107,7 @@ export function ExamResultsPage() {
           {session.canOnExam('GradeAttempts', e) && r.appeared > r.inProgress && <Button onClick={() => setAsking('regrade')}>Mark again</Button>}
           {session.canOnExam('PublishResults', e) && (r.publishedAt
             ? <Button onClick={() => setAsking('unpublish')}>Unpublish</Button>
-            : <Button variant="primary" disabled={r.appeared === 0 || waiting !== ''} aria-describedby="publish-state" onClick={() => setAsking('publish')}>Publish results</Button>)}
+            : <Button variant="primary" disabled={r.appeared === 0 || waiting !== '' || canStart > 0} aria-describedby="publish-state" onClick={() => setAsking('publish')}>Publish results</Button>)}
         </div>
       </div>
       {act.isError && <ErrorBar error={act.error} />}
@@ -117,7 +115,7 @@ export function ExamResultsPage() {
       <p id="publish-state" className="publish-state" data-published={r.publishedAt !== null || undefined}>
         {r.publishedAt
           ? <><strong>Published</strong> {formatDateTime(r.publishedAt)}{r.publishedByName && ` by ${r.publishedByName}`}.{waiting && ` Since then, ${waiting}.`}</>
-          : <><strong>Not published.</strong> {r.appeared === 0 ? 'Nobody has taken this exam yet.' : waiting ? `You can publish once everyone has marks: ${waiting}.` : 'Everyone who took it has marks, so the results are ready to publish.'}</>}
+          : <><strong>Not published.</strong> {r.appeared === 0 ? 'Nobody has taken this exam yet.' : waiting ? `You can publish once everyone has marks: ${waiting}.` : canStart > 0 ? `${count(canStart, 'student', 'students')} can still start this exam until ${formatDateTime(r.endsAt)}. Publish after that, or deactivate the exam to publish now.` : 'Everyone who took it has marks, so the results are ready to publish.'}</>}
       </p>
 
       <div className="stats results-stats">

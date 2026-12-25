@@ -90,17 +90,32 @@ public sealed class Caller(AppDbContext db, TimeProvider time)
         return true;
     }
 
-    public async Task<bool> CanManageUserAsync(Capability cap, User target)
+    // Seeing someone in the lists: one of their roles in the caller's part of the college is enough.
+    public async Task<bool> CanSeeUserAsync(User target)
     {
         if (!await OutranksUserAsync(target))
             return false;
-        if (target.Assignments.Count == 0)
-            return await CanAsync(cap, Scope.Institution);
-        foreach (var a in target.Assignments)
-            if (await CanAsync(cap, a.Scope))
+        foreach (var scope in ScopesOf(target.Assignments))
+            if (await CanAsync(Capability.ManageUsers, scope) || await CanAsync(Capability.AssignRoles, scope))
                 return true;
         return false;
     }
+
+    // Changing their account or password gives access to everything they can do, so all their roles must be in the caller's part.
+    // Otherwise giving another department's teacher a small role here would open up their account.
+    public async Task<bool> CanManageUserAsync(User target)
+    {
+        if (!await OutranksUserAsync(target))
+            return false;
+        var current = target.Assignments.Where(a => a.ValidTo is null || a.ValidTo >= Today).ToList(); // ended roles give nothing away
+        foreach (var scope in ScopesOf(current.Count > 0 ? current : target.Assignments))
+            if (!await CanAsync(Capability.ManageUsers, scope))
+                return false;
+        return true;
+    }
+
+    private static List<Scope> ScopesOf(List<RoleAssignment> assignments) =>
+        assignments.Count == 0 ? [Scope.Institution] : assignments.Select(a => a.Scope).ToList();
 
     public async Task RequireAsync(Capability cap, Scope target, string message)
     {

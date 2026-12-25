@@ -101,13 +101,17 @@ public static class QuestionBankEndpoints
     }
 
     // The departments whose questions the caller may see and use; null = all. Working in one batch of a department is enough, at any reach.
-    private static async Task<List<int>?> DepartmentsAsync(Caller caller)
+    internal static async Task<List<int>?> UsableDepartmentsAsync(Caller caller)
     {
         var departments = (await caller.ActiveAssignmentsAsync())
             .Where(a => a.Role.Capabilities.Any(c => c.Capability == Capability.ManageQuestionBank)).Select(a => a.BranchId).ToList();
-        if (departments.Count == 0)
-            throw ApiException.Forbidden("You can't use the question bank.");
         return departments.Contains(null) ? null : departments.Select(d => d!.Value).ToList();
+    }
+
+    private static async Task<List<int>?> DepartmentsAsync(Caller caller)
+    {
+        var departments = await UsableDepartmentsAsync(caller);
+        return departments is { Count: 0 } ? throw ApiException.Forbidden("You can't use the question bank.") : departments;
     }
 
     private static async Task RequireDepartmentAsync(Caller caller, int branchId)
