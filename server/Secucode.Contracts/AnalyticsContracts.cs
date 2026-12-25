@@ -20,7 +20,7 @@ public sealed record HomeDto(IReadOnlyList<LiveExamDto> Live, IReadOnlyList<Home
 
 public sealed record LiveExamDto(int Id, string Title, DateTime EndsAt, int BranchId, int? ClassId, int? BatchId, string? RoomName, int Writing, int Finished, int NeedALook);
 
-public sealed record HomeExamDto(int Id, string Title, DateTime StartsAt, DateTime EndsAt, int BranchId, int? ClassId, int? BatchId, string? RoomName);
+public sealed record HomeExamDto(int Id, string Title, DateTime StartsAt, DateTime EndsAt, int BranchId, int? ClassId, int? BatchId, string? RoomName, bool CanManage);
 
 // Count = attempts: waiting for marks, or ready to publish.
 public sealed record HomeTaskDto(int ExamId, string Title, DateTime EndedAt, int Count);

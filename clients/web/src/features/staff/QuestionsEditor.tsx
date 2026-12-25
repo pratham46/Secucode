@@ -3,7 +3,7 @@ import { useSession } from '../../auth/AuthContext';
 import { Button, Card, TextArea, TextField } from '../../ui';
 import { addFromBank, count } from '../questions/bank';
 import { BankPicker } from '../questions/BankPicker';
-import { marksError, testCaseError } from '../questions/testCases';
+import { marksError } from '../questions/testCases';
 import { TestCasesEditor } from '../questions/TestCasesEditor';
 import { move, newQuestion, type QuestionDraft } from './examForm';
 
@@ -41,7 +41,7 @@ export function QuestionsEditor({ questions, error, onChange }: { questions: Que
                     onClick={() => onChange(questions.filter(x => x.key !== q.key))}>Remove</Button>
                 </div>
               </div>
-              <details open={(checked && testCaseError(q.testCases) !== null) || undefined}>
+              <details open={(checked && q.testCases.length > 0) || undefined}>{/* stays open once the missing output is typed */}
                 <summary aria-label={`${name}: ${testSummary(q)}`}>{testSummary(q)}</summary>
                 <TestCasesEditor of={name} tests={q.testCases} showErrors={checked} onChange={testCases => set(q.key, { testCases })} />
               </details>

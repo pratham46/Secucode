@@ -23,23 +23,25 @@ function EvidenceFile({ evidence, label }: { evidence: EvidenceDto; label: strin
 }
 
 // Everything the proctoring noticed during one attempt, in order, with pictures that open large.
-export function EvidenceTimeline({ startedAt, events, evidence }: { startedAt: string; events: AttemptEventDto[]; evidence: EvidenceDto[] }) {
+// Someone who may watch the exam but not see its evidence gets the list without the files.
+export function EvidenceTimeline({ startedAt, events, evidence, mayOpen }: { startedAt: string; events: AttemptEventDto[]; evidence: EvidenceDto[]; mayOpen: boolean }) {
   const entries = timeline(events, evidence);
   const withPicture = entries.filter(e => e.picture);
-  const sounds = evidence.filter(e => e.kind === 'Audio');
+  const sounds = mayOpen ? evidence.filter(e => e.kind === 'Audio') : [];
   const [open, setOpen] = useState<number | null>(null);
   const shown = open === null ? null : withPicture[open];
   const step = (by: number) => setOpen(i => (i === null ? null : Math.min(withPicture.length - 1, Math.max(0, i + by))));
 
-  if (entries.length + sounds.length === 0) return <p className="secondary">Nothing was recorded.</p>;
+  if (entries.length + evidence.length === 0) return <p className="secondary">Nothing was recorded.</p>;
   return (
     <>
+      {!mayOpen && evidence.length > 0 && <p className="secondary">Pictures and sound were recorded. Your role doesn't include opening them.</p>}
       <ol className="timeline">
         {entries.map(e => (
           <li key={e.key} data-event={e.isEvent}>
             <time dateTime={e.at} title={formatDateTime(e.at)}>{sinceStart(startedAt, e.at)}</time>
             <span className="timeline-label">{e.label}{e.detail && <span className="secondary">{e.detail}</span>}</span>
-            {e.picture && (
+            {mayOpen && e.picture && (
               <button type="button" className="thumb" aria-label={`Open the picture: ${e.label}, ${sinceStart(startedAt, e.at)}`} onClick={() => setOpen(withPicture.indexOf(e))}>
                 <EvidenceFile evidence={e.picture} label={`${e.label}, ${formatDateTime(e.at)}`} />
               </button>

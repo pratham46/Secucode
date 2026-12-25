@@ -28,6 +28,7 @@ export function NewPerson({ masters, roles }: { masters: Masters; roles: RoleDto
     }),
     user => {
       void queryClient.invalidateQueries({ queryKey: ['users'] });
+      void queryClient.invalidateQueries({ queryKey: ['staff-options'] });
       navigate(withParams(params, { view: '', person: String(user.id), added: '1' }), { replace: true });
     },
   );

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { isLanguage, type AttemptDetailDto, type ExamDto } from '../../api/types';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth, useSession } from '../../auth/AuthContext';
 import { formatDateTime, formatWindow, statusLabel } from '../../lib/format';
 import { Badge, Button, Card, ErrorBar, Spinner } from '../../ui';
 import { CodeEditor } from '../../ui/CodeEditor';
@@ -12,6 +12,7 @@ import { EvidenceTimeline } from './EvidenceView';
 export function AttemptDetailPage() {
   const { id } = useParams();
   const { api } = useAuth();
+  const session = useSession();
   const navigate = useNavigate();
   const detail = useQuery({
     queryKey: ['attempt', id],
@@ -51,7 +52,7 @@ export function AttemptDetailPage() {
       </Card>
       <Card className="stack">
         <h2 className="subtitle">What the proctoring saw</h2>
-        <EvidenceTimeline startedAt={attempt.startedAt} events={events} evidence={evidence} />
+        {exam.data && <EvidenceTimeline startedAt={attempt.startedAt} events={events} evidence={evidence} mayOpen={session.canOnExam('ViewEvidence', exam.data)} />}
       </Card>
     </>
   );

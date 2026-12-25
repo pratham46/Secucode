@@ -34,6 +34,7 @@ function PersonDetails({ user, masters, roles }: { user: UserDto; masters: Maste
   const close = () => setOpen(null);
   // Every change ends the same way: fresh data, and one line saying what happened.
   const finish = async (message: string) => {
+    void queryClient.invalidateQueries({ queryKey: ['staff-options'] });
     await queryClient.invalidateQueries({ queryKey: ['users'] });
     setDone(message);
   };

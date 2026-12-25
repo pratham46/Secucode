@@ -27,7 +27,8 @@ export function HomePage() {
         <h1 className="title">{today.format(now)}</h1>
         {session.has('CreateExams') && <Button variant="primary" onClick={() => navigate('/exams/new')}>New exam</Button>}
       </div>
-      {home.isError ? <ErrorBar error={home.error} onRetry={() => home.refetch()} /> : !h ? <Spinner size={28} /> : (
+      {home.isError && <ErrorBar error={home.error} onRetry={() => home.refetch()} />}
+      {!h ? home.isPending && <Spinner size={28} /> : (
         <>
           <section className="stack" aria-labelledby="on-now">
             <h2 id="on-now" className="subtitle">On now</h2>
@@ -80,7 +81,7 @@ function Next({ e, masters }: { e: HomeExamDto; masters: Masters | null }) {
     <article className="upcoming-row">
       <div className="upcoming-date"><strong>{start.getDate()}</strong>{start.toLocaleDateString(undefined, { month: 'short' })}</div>
       <div>
-        <h3><Link to={`/exams/${e.id}/edit`}>{e.title}</Link></h3>
+        <h3>{e.canManage ? <Link to={`/exams/${e.id}/edit`}>{e.title}</Link> : e.title}</h3>
         <p className="secondary">{place(e, masters)}</p>
       </div>
       <time dateTime={e.startsAt}>{start.toLocaleTimeString(undefined, { timeStyle: 'short' })}</time>

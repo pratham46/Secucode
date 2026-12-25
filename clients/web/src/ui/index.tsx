@@ -40,7 +40,9 @@ const fieldProps = (id: string, error?: string) => ({
 export function TextField({ label, error, hint, id, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string }) {
   const auto = useId();
   const fid = id ?? auto;
-  return <Field id={fid} label={label} error={error} hint={hint}><input {...rest} {...fieldProps(fid, error)} /></Field>;
+  // Without a max, browsers accept years of six digits, which no date in the app can hold.
+  const max = rest.max ?? (rest.type === 'date' ? '9999-12-31' : rest.type === 'datetime-local' ? '9999-12-31T23:59' : undefined);
+  return <Field id={fid} label={label} error={error} hint={hint}><input {...rest} max={max} {...fieldProps(fid, error)} /></Field>;
 }
 
 export function TextArea({ label, error, id, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string }) {

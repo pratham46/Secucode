@@ -33,6 +33,7 @@ export function MarksPanel({ attempt, grade, exam }: { attempt: AttemptDto; grad
 
   const marks = grade?.marks ?? null;
   const percent = marks === null ? null : Math.round((10_000 * marks) / grade!.maxMarks) / 100;
+  const passed = marks !== null && 100 * marks >= exam.passPercent * grade!.maxMarks; // the server's rule: the shown percentage is rounded
   const waiting = isBeingMarked(attempt, grade);
   return (
     <Card className="stack">
@@ -46,7 +47,7 @@ export function MarksPanel({ attempt, grade, exam }: { attempt: AttemptDto; grad
           <div className="marks-total" aria-live="polite">
             {marks === null
               ? <strong className="secondary">{waiting ? <><Spinner size={16} /> Running the tests…</> : 'No marks yet'}</strong>
-              : <><strong className="display">{marks}</strong><span className="secondary">of {grade!.maxMarks}</span><Badge tone={percent! >= exam.passPercent ? 'success' : 'danger'}>{percent! >= exam.passPercent ? 'Pass' : 'Fail'}, {percent}%</Badge></>}
+              : <><strong className="display">{marks}</strong><span className="secondary">of {grade!.maxMarks}</span><Badge tone={passed ? 'success' : 'danger'}>{passed ? 'Pass' : 'Fail'}, {percent}%</Badge></>}
           </div>
           {grade?.manualMarks != null && (
             <p className="secondary">
@@ -54,7 +55,7 @@ export function MarksPanel({ attempt, grade, exam }: { attempt: AttemptDto; grad
             </p>
           )}
           {canGrade
-            ? <MarksForm key={`${grade?.manualMarks}|${grade?.comment}`} grade={grade} save={save} />
+            ? <MarksForm key={attempt.id} grade={grade} save={save} />
             : grade?.comment && <p className="marks-comment">{grade.comment}</p>}
         </div>
         <div>
@@ -67,11 +68,21 @@ export function MarksPanel({ attempt, grade, exam }: { attempt: AttemptDto; grad
   );
 }
 
-// Remounted (by its key) when the saved marks change, so it never overwrites what someone else gave with an old value.
-function MarksForm({ grade, save }: { grade: GradeDto | null; save: UseMutationResult<GradeDto, Error, GradeInput> }) {
-  const [marks, setMarks] = useState(grade?.manualMarks?.toString() ?? '');
-  const [comment, setComment] = useState(grade?.comment ?? '');
-  const changed = marks !== (grade?.manualMarks?.toString() ?? '') || comment !== (grade?.comment ?? '');
+const sameMarks = (a: string, b: string) => a === b || (a !== '' && b !== '' && Number(a) === Number(b));
+
+// When the saved marks change, by this form or by someone else, a field that wasn't touched takes the new value.
+// What is being typed stays, so saving the marks never eats the start of the comment.
+export function MarksForm({ grade, save }: { grade: GradeDto | null; save: Pick<UseMutationResult<GradeDto, Error, GradeInput>, 'mutate' | 'error' | 'isError' | 'isPending' | 'isSuccess'> }) {
+  const saved = { marks: grade?.manualMarks?.toString() ?? '', comment: grade?.comment ?? '' };
+  const [marks, setMarks] = useState(saved.marks);
+  const [comment, setComment] = useState(saved.comment);
+  const [seen, setSeen] = useState(saved);
+  if (seen.marks !== saved.marks || seen.comment !== saved.comment) {
+    if (marks === seen.marks) setMarks(saved.marks);
+    if (comment === seen.comment) setComment(saved.comment);
+    setSeen(saved);
+  }
+  const changed = !sameMarks(marks, saved.marks) || comment.trim() !== saved.comment;
   const errors = save.error instanceof ApiError ? save.error.errors : undefined;
   function submit(e: FormEvent) {
     e.preventDefault();

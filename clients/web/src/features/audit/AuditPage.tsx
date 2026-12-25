@@ -16,8 +16,11 @@ const FILTERS = ['entityType', 'entityId', 'examId', 'actorId', 'from', 'to'] as
 const apiQuery = (params: URLSearchParams) => {
   const q = new URLSearchParams();
   for (const k of [...FILTERS, 'page']) if (params.get(k)) q.set(k, params.get(k)!);
-  if (q.has('from')) q.set('from', new Date(`${q.get('from')}T00:00`).toISOString());
-  if (q.has('to')) q.set('to', new Date(`${q.get('to')}T23:59:59.999`).toISOString());
+  for (const [k, clock] of [['from', '00:00'], ['to', '23:59:59.999']] as const) {
+    const moment = new Date(`${q.get(k)}T${clock}`);
+    if (Number.isNaN(moment.getTime())) q.delete(k); // missing, or not a date: anyone can edit the address
+    else q.set(k, moment.toISOString());
+  }
   return q.toString();
 };
 

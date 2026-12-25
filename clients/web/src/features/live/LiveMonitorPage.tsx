@@ -49,8 +49,8 @@ export function LiveMonitorPage() {
   }, [api, id, queryClient]);
 
   const error = exam.error ?? attempts.error;
-  if (error) return <ErrorBar error={error} onRetry={() => { void exam.refetch(); void attempts.refetch(); }} />;
-  if (!exam.data || !attempts.data) return <Spinner size={28} />;
+  const problem = error && <ErrorBar error={error} onRetry={() => { void exam.refetch(); void attempts.refetch(); }} />;
+  if (!exam.data || !attempts.data) return problem || <Spinner size={28} />; // a failed refresh later on keeps what is on screen
 
   const e = exam.data;
   const everyone = newestPerStudent(attempts.data);
@@ -65,6 +65,7 @@ export function LiveMonitorPage() {
 
   return (
     <>
+      {problem}
       <div className="page-header">
         <div className="live-title">
           <h1 className="title">{e.title}</h1>
@@ -93,7 +94,7 @@ export function LiveMonitorPage() {
             <section className="stack" aria-labelledby="writing">
               <h2 id="writing" className="subtitle">Writing now</h2>
               {writing.length === 0 ? <p className="secondary">Nobody is writing at the moment.</p> : (
-                <ul className="seats">{writing.filter(matches).sort(byAttention(now)).map(a => <Seat key={a.id} a={a} now={now} />)}</ul>
+                <ul className="seat-list">{writing.filter(matches).sort(byAttention(now)).map(a => <Seat key={a.id} a={a} now={now} />)}</ul>
               )}
             </section>
             {finished.length + reset.length > 0 && (

@@ -4,7 +4,7 @@
 .live-state[data-live="true"] { color: var(--success); }
 
 /* One seat per student, like the plan of an exam hall. Calm seats stay quiet; only the ones to look at get colour. */
-.seats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.seat-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
 .seat {
   display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; height: 100%; box-sizing: border-box; padding: 12px;
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); color: var(--text-primary); text-decoration: none;

@@ -118,8 +118,8 @@ export interface AnalyticsDto {
   events: { type: AttemptEventType; count: number }[];
   hardest: { examId: number; title: string; startsAt: string; marked: number; averagePercent: number; passRate: number }[];
 }
-export interface HomeExamDto { id: number; title: string; startsAt: string; endsAt: string; branchId: number; classId: number | null; batchId: number | null; roomName: string | null }
-export interface LiveExamDto extends Omit<HomeExamDto, 'startsAt'> { writing: number; finished: number; needALook: number }
+export interface HomeExamDto { id: number; title: string; startsAt: string; endsAt: string; branchId: number; classId: number | null; batchId: number | null; roomName: string | null; canManage: boolean }
+export interface LiveExamDto extends Omit<HomeExamDto, 'startsAt' | 'canManage'> { writing: number; finished: number; needALook: number }
 export interface HomeTaskDto { examId: number; title: string; endedAt: string; count: number }
 export interface HomeDto { live: LiveExamDto[]; next: HomeExamDto[]; toMark: HomeTaskDto[]; toPublish: HomeTaskDto[] }
 export interface NotificationListDto { unread: number; items: NotificationDto[] }

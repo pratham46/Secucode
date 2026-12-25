@@ -22,7 +22,7 @@ export function Notifications({ collapsed }: { collapsed: boolean }) {
   useEffect(() => connectLive(api, {
     NotificationReceived: () => {
       // What a notification announces is on some page: refresh the lists it could be about.
-      for (const queryKey of [KEY, ['student-exams'], ['my-results']]) void queryClient.invalidateQueries({ queryKey });
+      for (const queryKey of [KEY, ['student-exams'], ['my-results'], ['attempt']]) void queryClient.invalidateQueries({ queryKey });
     },
   }, () => void queryClient.invalidateQueries({ queryKey: KEY })), [api, queryClient]);
 
@@ -40,7 +40,7 @@ export function Notifications({ collapsed }: { collapsed: boolean }) {
   const label = unread > 0 ? `Notifications, ${unread} unread` : 'Notifications';
   return (
     <>
-      <button type="button" className="nav-item bell" aria-label={label} title={collapsed ? label : undefined} onClick={() => panel.current?.togglePopover?.()}>
+      <button type="button" className="nav-item bell" aria-label={label} title={collapsed ? label : undefined} {...{ popovertarget: 'bell-panel' }}>
         <svg className="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z M10 21h4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -48,7 +48,7 @@ export function Notifications({ collapsed }: { collapsed: boolean }) {
         {unread > 0 && <span className="bell-count" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
       </button>
       <span className="sr-only" role="status">{unread > 0 ? `${unread} unread notifications` : ''}</span>
-      <div ref={panel} className="bell-panel" role="dialog" aria-label="Notifications" {...{ popover: 'auto' }}>
+      <div ref={panel} id="bell-panel" className="bell-panel" role="dialog" aria-label="Notifications" {...{ popover: 'auto' }}>
         <div className="row">
           <h2 className="subtitle">Notifications</h2>
           {unread > 0 && <Button variant="subtle" onClick={() => void read(null).catch(() => {})}>Mark all as read</Button>}

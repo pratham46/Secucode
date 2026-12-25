@@ -35,7 +35,7 @@ export function SimilarCode({ examId, submitted }: { examId: number; submitted: 
           const isOpen = open === key;
           return (
             <li key={key}>
-              <button type="button" className="pair" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)}>
+              <button type="button" className="similar-pair" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)}>
                 <strong className="pair-percent">{p.percent}%</strong>
                 <span className="pair-names">{p.a.studentName} <span className="secondary">and</span> {p.b.studentName}</span>
                 <span className="pair-question secondary">{p.language}, {p.questionText}</span>

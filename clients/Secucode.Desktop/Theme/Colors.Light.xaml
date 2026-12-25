@@ -16,9 +16,9 @@
     <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="Danger" Color="#C8322B"/>
     <SolidColorBrush x:Key="DangerSoft" Color="#FBE9E8"/>
-    <SolidColorBrush x:Key="Warning" Color="#A65F0A"/>
+    <SolidColorBrush x:Key="Warning" Color="#A05B09"/>
     <SolidColorBrush x:Key="WarningSoft" Color="#FDF1DE"/>
-    <SolidColorBrush x:Key="Success" Color="#1F8A4C"/>
+    <SolidColorBrush x:Key="Success" Color="#1B7A43"/>
     <SolidColorBrush x:Key="SuccessSoft" Color="#E3F4EA"/>
     <SolidColorBrush x:Key="Focus" Color="#2B5FD9"/>
     <SolidColorBrush x:Key="SubtleHover" Color="#0F000000"/>

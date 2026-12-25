@@ -81,7 +81,7 @@ function SecretCard({ what, about }: { what: 'password' | 'PIN'; about: string }
         <TextField name="currentPassword" label="Current password" type="password" autoComplete="current-password" required error={form.error('currentPassword')} />
         <SecretField pin={pin} name={field} label={`New ${what}`} hint={pin ? '4 to 6 digits.' : 'At least 6 characters.'} error={form.error(field)} />
         {form.bar}
-        {changed > 0 && !form.bar && !form.busy && <InfoBar kind="success" title={pin ? 'PIN changed.' : 'Password changed.'}>{pin ? '' : 'You are signed out everywhere else.'}</InfoBar>}
+        {changed > 0 && !form.bar && !form.busy && !form.error('currentPassword') && !form.error(field) && <InfoBar kind="success" title={pin ? 'PIN changed.' : 'Password changed.'}>{pin ? '' : 'You are signed out everywhere else.'}</InfoBar>}
         <div><Button type="submit" busy={form.busy}>Change {what}</Button></div>
       </form>
     </Card>

@@ -34,6 +34,7 @@ export function ImportPeople() {
       setAdded(created);
       clear(); // the rows hold passwords and PINs: nothing of them stays on the page
       void queryClient.invalidateQueries({ queryKey: ['users'] });
+      void queryClient.invalidateQueries({ queryKey: ['staff-options'] });
     },
   });
 

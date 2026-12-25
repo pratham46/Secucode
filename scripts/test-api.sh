@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the API tests split over parallel processes, each with its own MySQL container.
-#   scripts/test-api.sh                  everything except the Docker sandbox tests, in 3 shards
+#   scripts/test-api.sh                  everything except the Docker sandbox tests, in 4 shards
 #   SHARDS=1 scripts/test-api.sh         one process (low memory)
 #   scripts/test-api.sh GradingTests     only the named test classes, in one process
 set -uo pipefail
@@ -13,7 +13,7 @@ if [ $# -gt 0 ]; then
   run "${filter#|}"; exit $?
 fi
 
-shards=${SHARDS:-3}
+shards=${SHARDS:-4}
 classes=(); for f in Secucode.Api.Tests/*Tests.cs; do classes+=("$(basename "$f" .cs)"); done
 out=$(mktemp -d); pids=(); others=""
 for ((s = 1; s < shards; s++)); do

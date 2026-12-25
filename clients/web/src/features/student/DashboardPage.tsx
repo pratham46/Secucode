@@ -29,8 +29,9 @@ export function StudentDashboard() {
         <h1 className="title">Exams</h1>
         <Button onClick={() => { void exams.refetch(); void results.refetch(); }}>Refresh</Button>
       </div>
+      {exams.isError && <ErrorBar error={exams.error} onRetry={() => exams.refetch()} />}
       {exams.isPending ? <Spinner size={28} />
-        : exams.isError ? <ErrorBar error={exams.error} onRetry={() => exams.refetch()} />
+        : !exams.data ? null
         : !first ? <EmptyState title="No exams coming up">You get a notification when a teacher schedules one for you.</EmptyState>
         : <NextExam e={first} now={now} />}
 

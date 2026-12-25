@@ -116,7 +116,7 @@ public static class AnalyticsEndpoints
                 if (e.StartsAt <= now)
                     home.Live.Add(new LiveExamDto(e.Id, e.Title, e.EndsAt, e.BranchId, e.ClassId, e.BatchId, room, c?.Writing ?? 0, c?.Closed ?? 0, c?.NeedALook ?? 0));
                 else
-                    home.Next.Add(new HomeExamDto(e.Id, e.Title, e.StartsAt, e.EndsAt, e.BranchId, e.ClassId, e.BatchId, room));
+                    home.Next.Add(new HomeExamDto(e.Id, e.Title, e.StartsAt, e.EndsAt, e.BranchId, e.ClassId, e.BatchId, room, await caller.CanOnExamAsync(Capability.ManageExams, e)));
             }
             if (c is null)
                 continue;
