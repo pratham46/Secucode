@@ -12,6 +12,8 @@ public static partial class UserRules
         .NameAndEmail(fullName, email)
         .Rule(pin is null || PinPattern().IsMatch(pin), "pin", PinMessage);
 
+    public static bool IsUsername(string text) => UsernamePattern().IsMatch(text);
+
     public static Validator NameAndEmail(this Validator v, string? fullName, string? email) => v
         .Rule(!string.IsNullOrWhiteSpace(fullName) && fullName.Trim().Length <= 200, "fullName", "Full name is required (up to 200 characters).")
         .Rule(string.IsNullOrWhiteSpace(email) || (email.Contains('@') && email.Trim().Length <= 200), "email", "That email address isn't valid.");

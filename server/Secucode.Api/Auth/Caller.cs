@@ -69,10 +69,10 @@ public sealed class Caller(AppDbContext db, TimeProvider time)
         return false;
     }
 
-    // Spec §5.3 step 3: creators can always manage and view their own exam, and its invigilator can watch it; everything else comes from the grid.
+    // Spec §5.3 step 3: creators can always manage and view their own exam, and its invigilator can watch it, while they are staff; everything else comes from the grid.
     public async Task<bool> CanOnExamAsync(Capability cap, Exam exam) =>
-        (exam.CreatedBy == UserId && cap is Capability.ManageExams or Capability.ViewResults)
-        || (exam.InvigilatorId == UserId && cap is Capability.ViewResults)
+        (((exam.CreatedBy == UserId && cap is Capability.ManageExams or Capability.ViewResults)
+            || (exam.InvigilatorId == UserId && cap is Capability.ViewResults)) && await IsStaffAsync())
         || await CanAsync(cap, exam.Target, exam.CreatedBy);
 
     // Spec §5.5: lower rank only, except Super Admins may handle the Super Admin role.

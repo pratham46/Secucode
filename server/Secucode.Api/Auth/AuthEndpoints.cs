@@ -27,9 +27,11 @@ public static class AuthEndpoints
             .Rule(!string.IsNullOrEmpty(req.Password), "password", "Password is required.")
             .ThrowIfInvalid();
 
-        var typed = req.Username.Trim();
-        // The database also finds "ásha" for "asha", so lock the stored spelling: otherwise every accent is a fresh set of tries.
-        var username = await db.Users.Where(u => u.Username == typed).Select(u => u.Username).SingleOrDefaultAsync() ?? typed;
+        var username = req.Username.Trim();
+        // Nobody can have such a name. Keeps "pin:42" (the lock on student 42's exam PIN) out of reach of this form,
+        // and "ásha", which the database reads as "asha", from being a fresh set of tries.
+        if (!UserRules.IsUsername(username))
+            throw ApiException.Unauthorized("Invalid username or password.");
         using var _ = await throttle.AcquireAsync(username);
         var user = await db.Users.SingleOrDefaultAsync(u => u.Username == username);
         if (!PasswordIsRight(throttle, username, user, req.Password))
@@ -45,12 +47,15 @@ public static class AuthEndpoints
         return response;
     }
 
+    private static readonly string NobodysHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString());
+
     // Every password check counts towards one lock per username. Hold the username's gate (AcquireAsync) from here until the result is saved.
     internal static bool PasswordIsRight(LoginThrottle throttle, string username, [NotNullWhen(true)] User? user, string password)
     {
         if (throttle.IsLocked(username))
             throw ApiException.TooManyRequests("Too many failed attempts. Try again in a few minutes.");
-        if (user is null || !user.IsActive || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
+        var right = BCrypt.Net.BCrypt.Verify(password, user?.PasswordHash ?? NobodysHash); // also for unknown names, so the time taken doesn't tell them apart
+        if (user is null || !user.IsActive || !right)
         {
             throttle.Fail(username);
             return false;
@@ -65,6 +70,10 @@ public static class AuthEndpoints
         var now = time.UtcNow();
         var rt = await db.RefreshTokens.SingleOrDefaultAsync(t => t.TokenHash == hash)
             ?? throw ApiException.Unauthorized("Invalid refresh token.");
+
+        // Ended by signing out or a new password, not swapped for a newer token: nothing was stolen, so other sessions stay.
+        if (rt is { RevokedAt: not null, ReplacedById: null })
+            throw ApiException.Unauthorized("Your session ended. Please sign in again.");
 
         // Conditional revoke makes rotation atomic: only one concurrent refresh can win.
         var won = rt.RevokedAt is null && rt.ExpiresAt > now

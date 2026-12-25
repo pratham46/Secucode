@@ -31,8 +31,9 @@ public sealed class AccountTests(ApiFixture api)
         await (await _world.Client(fresh.AccessToken).GetAsync("/api/auth/me")).ExpectAsync(HttpStatusCode.OK);
         await (await Anonymous.PostJsonAsync("/api/auth/login", new LoginRequest(user.Username, World.Password, ClientKind.Web))).ExpectProblemAsync(HttpStatusCode.Unauthorized);
         await _world.LoginResponseAsync(user, password: New);
-        await (await Anonymous.PostJsonAsync("/api/auth/refresh", new RefreshRequest(fresh.RefreshToken))).ExpectAsync(HttpStatusCode.OK);
+        // The other device tries first: its ended session must not end the new one.
         await (await Anonymous.PostJsonAsync("/api/auth/refresh", new RefreshRequest(other.RefreshToken))).ExpectProblemAsync(HttpStatusCode.Unauthorized);
+        await (await Anonymous.PostJsonAsync("/api/auth/refresh", new RefreshRequest(fresh.RefreshToken))).ExpectAsync(HttpStatusCode.OK);
     }
 
     [Fact]

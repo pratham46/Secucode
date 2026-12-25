@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Secucode.Api.Auth;
 using Secucode.Api.Tests.Infrastructure;
 using Secucode.Contracts;
@@ -77,7 +78,16 @@ public sealed class AuthTests(ApiFixture api)
 
         var accented = "ú" + u.Username[1..];
         await (await Anonymous.PostJsonAsync("/api/auth/login", new LoginRequest(accented, World.Password, ClientKind.Web)))
-            .ExpectProblemAsync(HttpStatusCode.TooManyRequests);
+            .ExpectProblemAsync(HttpStatusCode.Unauthorized);
+    }
+
+    // PIN checks share the throttle under "pin:{id}": the sign-in form must not be able to lock a student out of an exam.
+    [Fact]
+    public async Task Signing_in_as_a_pin_lock_does_not_lock_the_pin()
+    {
+        for (var i = 0; i < 6; i++)
+            await (await Anonymous.PostJsonAsync("/api/auth/login", new LoginRequest("pin:42", "x", ClientKind.Web))).ExpectProblemAsync(HttpStatusCode.Unauthorized);
+        Assert.False(api.Factory.Services.GetRequiredService<LoginThrottle>().IsLocked("pin:42"));
     }
 
     [Fact]
