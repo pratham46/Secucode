@@ -152,7 +152,12 @@ test('staff check the marks, compare similar code and publish', async ({ page })
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   const row = (name: string) => page.getByRole('row').filter({ hasText: name });
   await expect(row('Neha Sharma')).toContainText('20 / 20', { timeout: 60_000 }); // arrives without a reload
-  await expect(page.getByText('so the results are ready to publish')).toBeVisible({ timeout: 90_000 });
+  // Everyone is marked, but a few could still start: publishing waits for the end, or for the teacher to close the exam.
+  await expect(page.getByText(/students can still start this exam until/)).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole('button', { name: 'Publish results' })).toBeDisabled();
+  await json(faculty.patch(`/api/exams/${exam.id}/active`, { data: { isActive: false } }));
+  await page.reload();
+  await expect(page.getByText('so the results are ready to publish')).toBeVisible();
   await expect(row('Isha Bose')).toContainText('Not started');
   await expect(row('Devansh Mehta')).toContainText('Failed');
 
