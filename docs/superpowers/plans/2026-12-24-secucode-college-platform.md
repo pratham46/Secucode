@@ -14,17 +14,17 @@ Spec: `docs/superpowers/specs/2026-12-24-secucode-college-platform-design.md`. I
 - [x] B Schedule (merged)
 - [x] C Question bank (merged)
 - [x] D Grading and results (merged)
-- [ ] Merge, full tests, browser check, review, fixes
+- [x] Merge, full tests, browser check, review, fixes
 
 ## Wave 2
 - [x] E Supervision: live monitor, corrections, evidence timeline, audit log (done directly on the integration branch).
-- [x] F Students and notifications (done directly on the integration branch). Left: check a published result in the browser (needs D)
-- [ ] G Analytics, home, demo college. Done on the integration branch: API, `seed demo`. Left: the two pages, staff land on `/home`
-- [ ] H Operations and desktop. Done: HTTPS (`docker-compose.https.yml`), CI. Left: sample tests in the desktop app (needs D), README
-- [ ] Merge, full tests, browser check, review, fixes
+- [x] F Students and notifications (done directly on the integration branch).
+- [x] G Analytics, home, demo college
+- [x] H Operations and desktop: HTTPS, CI, sample tests in the desktop app, README
+- [x] Merge, full tests, browser check, review, fixes
 
 ## Finish
-- [ ] End-to-end test of the whole cycle, screenshots light and dark
+- [x] End-to-end test of the whole cycle, screenshots light and dark
 - [ ] README, final review, summary for the user (push and PR are the user's call)
 
 ## Notes

@@ -93,7 +93,7 @@ Several questions per attempt; e-mail/SMS; parent accounts; semester/credit/GPA;
 - `PUT /api/attempts/{id}/grade` `{ marks?, comment? }` (`GradeAttempts`): null marks removes the override. 0…max. Audited.
 - `POST /api/attempts/{id}/regrade`, `POST /api/exams/{id}/regrade` (`GradeAttempts`): queue for the grader again, with the question's current tests.
 - `GET /api/exams/{id}/results` (`ViewResults`): one row per student in the audience, `Absent` included, latest non-voided attempt, marks, percent, passed, strikes, overridden; plus appeared, graded, pending, passed, average, highest, lowest.
-- `POST /api/exams/{id}/results/publish` / `unpublish` (`PublishResults`). 409 while attempts are in progress or ungraded, saying how many. Notifies the students (`ResultsPublished`). Audited.
+- `POST /api/exams/{id}/results/publish` / `unpublish` (`PublishResults`). 409 while attempts are in progress or ungraded, saying how many, or while an active exam is still open and some students haven't started (deactivate it to publish early). Notifies the students (`ResultsPublished`). Audited.
 - `GET /api/exams/{id}/similarity` (`ViewResults`): pairs of attempts at the same question with similar code (token fingerprints, so renaming variables or reformatting doesn't hide copying), highest first, 60 % and above.
 
 **Web** (`features/results/`, `features/student/ExamPage.tsx`, `features/staff/AttemptDetailPage.tsx`)
