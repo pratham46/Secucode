@@ -25,11 +25,11 @@ Spec: `docs/superpowers/specs/2026-12-24-secucode-college-platform-design.md`. I
 
 ## Finish
 - [x] End-to-end test of the whole cycle, screenshots light and dark
-- [ ] README, final review, summary for the user (push and PR are the user's call)
+- [x] README, final review, summary for the user (push and PR are the user's call)
 
 ## Notes
 
-## Where this stopped (2026-12-24, usage limit)
+## Reviews and last fixes
 
 Done since the ticks above: G's two pages, F's published result in the browser and the whole-cycle test (`cycle.spec.ts`), all four parts merged.
 
@@ -67,4 +67,6 @@ Review of the web app. Fixed:
 - [x] `AuditPage.tsx`: a five-digit year crashes the page
 - [x] Evidence boxes for people who may not view evidence; "Password changed" beside an error; cached data after someone else signs in; light green text below 4.5:1
 
-Desktop "Check samples" is merged (desktop suite 96 of 96). Not finished: README, Docker-category API tests, one full `scripts/test-e2e.sh` run after the last fixes.
+All of the above is done and tested (2026-12-26): API 220 + 6 sandbox tests, web 141, desktop 96, browser 31, and the production stack over HTTPS with all four languages.
+
+Not checked: CI on GitHub (needs a push), a real proctored session with a webcam in the Windows app, and the marksheet CSV in Excel itself.
