@@ -51,8 +51,24 @@ public static class AuditEndpoints
             .Skip((p - 1) * PageSize).Take(PageSize)
             .Select(e => new AuditEntryDto(e.Id, e.ActorUserId,
                 db.Users.Where(u => u.Id == e.ActorUserId).Select(u => u.FullName).FirstOrDefault(),
-                e.Action, e.EntityType, e.EntityId, e.ExamId, e.BranchId, e.Reason, e.BeforeJson, e.AfterJson, e.Client, e.Ip, e.OccurredAt))
+                e.Action, e.EntityType, e.EntityId, e.ExamId, e.BranchId, e.Reason, e.BeforeJson, e.AfterJson, e.Client, e.Ip, e.OccurredAt,
+                null, db.Exams.Where(x => x.Id == e.ExamId).Select(x => x.Title).FirstOrDefault()))
             .ToListAsync();
-        return new PageDto<AuditEntryDto>(items, total, p, PageSize);
+        return new PageDto<AuditEntryDto>(await WithNamesAsync(db, items), total, p, PageSize);
+    }
+
+    // Entity ids are text because some entries have no numeric id, so the names are looked up per kind for this page only.
+    private static async Task<List<AuditEntryDto>> WithNamesAsync(AppDbContext db, List<AuditEntryDto> items)
+    {
+        List<int> Ids(string type) => items.Where(e => e.EntityType == type && int.TryParse(e.EntityId, out _)).Select(e => int.Parse(e.EntityId)).Distinct().ToList();
+        List<int> users = Ids("User"), attempts = Ids("Attempt"), assignments = Ids("RoleAssignment");
+        var names = new Dictionary<(string, string), string>();
+        foreach (var u in await db.Users.Where(u => users.Contains(u.Id)).Select(u => new { u.Id, u.FullName }).ToListAsync())
+            names[("User", $"{u.Id}")] = u.FullName;
+        foreach (var a in await db.Attempts.Where(a => attempts.Contains(a.Id)).Select(a => new { a.Id, Name = db.Users.Where(u => u.Id == a.StudentId).Select(u => u.FullName).First() }).ToListAsync())
+            names[("Attempt", $"{a.Id}")] = a.Name;
+        foreach (var r in await db.RoleAssignments.Where(r => assignments.Contains(r.Id)).Select(r => new { r.Id, Name = db.Users.Where(u => u.Id == r.UserId).Select(u => u.FullName).First() }).ToListAsync())
+            names[("RoleAssignment", $"{r.Id}")] = r.Name;
+        return items.Select(e => names.TryGetValue((e.EntityType, e.EntityId), out var name) ? e with { EntityName = name } : e).ToList();
     }
 }

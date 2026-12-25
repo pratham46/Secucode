@@ -5,6 +5,7 @@ using Secucode.Desktop.Features.Staff;
 
 namespace Secucode.Desktop.Tests;
 
+[Trait("Category", "Database")]
 [Collection(DesktopApiCollection.Name)]
 public sealed class StaffExamsViewModelTests(ApiFixture api)
 {

@@ -15,11 +15,21 @@
 .exam > .infobar { margin: 8px 16px 0; }
 .exam-body { display: grid; grid-template-columns: minmax(260px, 1fr) 2fr; gap: 16px; padding: 16px; flex: 1; min-height: 0; }
 .exam-question {
-  display: flex; flex-direction: column; gap: 12px; overflow: auto; padding: 16px; user-select: none;
+  display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 16px; user-select: none;
   background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-card);
 }
+/* Only the question scrolls; the student always sees their own camera picture below it. */
+.exam-question-body { display: grid; gap: 12px; align-content: start; flex: 1; min-height: 0; overflow: auto; }
+.samples { display: grid; gap: 12px; }
+.sample h3 { font-size: var(--fs-body); margin-bottom: 4px; }
+.sample dl { margin: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.sample dl > div { display: grid; grid-template-columns: 5em 1fr; }
+.sample dl > div + div { border-top: 1px solid var(--border); }
+.sample dt { padding: 6px 10px; color: var(--text-secondary); font-size: var(--fs-caption); background: var(--surface-sunken); }
+.sample dd { margin: 0; padding: 6px 10px; min-width: 0; }
+.sample pre { margin: 0; max-height: 200px; overflow: auto; font: 13px / 1.5 var(--font-code); white-space: pre-wrap; overflow-wrap: anywhere; }
 .self-view {
-  width: 160px; aspect-ratio: 4 / 3; margin-top: auto; border-radius: var(--radius);
+  width: 160px; aspect-ratio: 4 / 3; flex: none; border-radius: var(--radius);
   background: var(--surface-sunken); object-fit: cover; transform: scaleX(-1);
 }
 .exam-work { display: grid; grid-template-rows: auto 1fr minmax(120px, 30%); gap: 12px; min-height: 0; }

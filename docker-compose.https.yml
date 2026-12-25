@@ -1,0 +1,25 @@
+# Adds HTTPS, which browsers require for the webcam on every computer except the server itself:
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+services:
+  api:
+    # Only Caddy can reach the API, so the client address it forwards (kept in the audit log) can be trusted.
+    ports: !reset []
+    environment:
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      Cors__WebOrigins__0: https://${SITE_ADDRESS:?Set SITE_ADDRESS in .env to this server's domain or IP address}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data   # certificates and Caddy's own authority: keep this volume
+
+volumes:
+  caddy-data:

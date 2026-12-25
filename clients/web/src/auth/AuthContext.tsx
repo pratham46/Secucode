@@ -55,6 +55,7 @@ export function AuthProvider({ api, children }: { api: ApiClient; children: Reac
     expired,
     async login(username, password) {
       const me = await api.login(username, password);
+      if (me.user.id !== session?.me.user.id) queryClient.clear(); // someone else after a session ended: nothing of the last person stays
       setSession(new Session(me));
       setExpired(false);
     },

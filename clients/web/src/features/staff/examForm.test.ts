@@ -6,7 +6,11 @@ const exam: ExamDto = {
   id: 3, title: 'Arrays', startsAt: '2026-11-02T04:30:00.000Z', endsAt: '2026-11-02T06:30:00.000Z', durationMinutes: 45,
   mode: 'WebAllowed', isActive: false, branchId: 1, classId: 2, batchId: null, createdBy: 5, createdByName: 'P',
   allowQuestionEditAfterAttempts: false, allowAttemptReset: true, allowAttemptReopen: false, allowTimeExtension: true,
-  questions: [{ id: 11, text: 'Second', sortOrder: 1 }, { id: 10, text: 'First', sortOrder: 0 }],
+  questions: [
+    { id: 11, text: 'Second', sortOrder: 1, marks: 10, testCases: null, bankQuestionId: null },
+    { id: 10, text: 'First', sortOrder: 0, marks: 25, testCases: [{ input: '1', expected: '1', isSample: true, weight: 1 }], bankQuestionId: 4 },
+  ],
+  subjectId: 6, roomId: null, invigilatorId: null, passPercent: 0, resultsPublishedAt: null, version: 'A1',
 };
 
 describe('examForm', () => {
@@ -22,12 +26,17 @@ describe('examForm', () => {
   });
 
   it('builds the request: numbers, nulls, UTC times, blank questions dropped', () => {
-    const f = { ...formFromExam(exam), questions: [newQuestion('  First  ', 10), newQuestion('   '), newQuestion('New')] };
+    const loaded = formFromExam(exam);
+    const f = { ...loaded, questions: [{ ...loaded.questions[0], text: '  First  ' }, newQuestion('   '), newQuestion('New')] };
     expect(toRequest(f)).toEqual({
       title: 'Arrays', startsAt: '2026-11-02T04:30:00.000Z', endsAt: '2026-11-02T06:30:00.000Z', durationMinutes: 45,
       mode: 'WebAllowed', isActive: false, branchId: 1, classId: 2, batchId: null,
       allowQuestionEditAfterAttempts: false, allowAttemptReset: true, allowAttemptReopen: false, allowTimeExtension: true,
-      questions: [{ id: 10, text: 'First' }, { id: null, text: 'New' }],
+      questions: [
+        { id: 10, text: 'First', marks: 25, testCases: [{ input: '1', expected: '1', isSample: true, weight: 1 }], bankQuestionId: 4 },
+        { id: null, text: 'New', marks: 10, testCases: [], bankQuestionId: null },
+      ],
+      subjectId: 6, roomId: null, invigilatorId: null, passPercent: 0, version: 'A1',
     });
   });
 

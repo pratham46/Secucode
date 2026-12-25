@@ -40,7 +40,9 @@ const fieldProps = (id: string, error?: string) => ({
 export function TextField({ label, error, hint, id, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string }) {
   const auto = useId();
   const fid = id ?? auto;
-  return <Field id={fid} label={label} error={error} hint={hint}><input {...rest} {...fieldProps(fid, error)} /></Field>;
+  // Without a max, browsers accept years of six digits, which no date in the app can hold.
+  const max = rest.max ?? (rest.type === 'date' ? '9999-12-31' : rest.type === 'datetime-local' ? '9999-12-31T23:59' : undefined);
+  return <Field id={fid} label={label} error={error} hint={hint}><input {...rest} max={max} {...fieldProps(fid, error)} /></Field>;
 }
 
 export function TextArea({ label, error, id, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string }) {
@@ -104,7 +106,7 @@ export function ErrorBar({ error, onRetry }: { error: unknown; onRetry?: () => v
   const e = error instanceof ApiError ? error : new ApiError(-1, 'Something went wrong.', error instanceof Error ? error.message : undefined);
   return (
     <InfoBar kind="error" title={e.title} action={e.status === 0 && onRetry ? <Button variant="subtle" onClick={onRetry}>Retry</Button> : undefined}>
-      {e.detail}
+      {e.errors ? Object.values(e.errors).flat().join(' ') : e.detail}
     </InfoBar>
   );
 }
@@ -128,3 +130,60 @@ export function DataTable<T>({ rows, columns, rowKey, empty, caption }:
     </div>
   );
 }
+
+// Views of one page. The caller keeps the selected key (usually in the URL's ?tab=).
+export function Tabs<K extends string>({ label, tabs, value, onChange }: { label: string; tabs: { key: K; label: string }[]; value: K; onChange(key: K): void }) {
+  return (
+    <div className="tabs" role="tablist" aria-label={label}
+      onKeyDown={e => {
+        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        const next = (tabs.findIndex(t => t.key === value) + step + tabs.length) % tabs.length;
+        onChange(tabs[next].key);
+        (e.currentTarget.children[next] as HTMLElement).focus();
+      }}>
+      {tabs.map(t => (
+        <button key={t.key} type="button" role="tab" className="tab" aria-selected={t.key === value} tabIndex={t.key === value ? 0 : -1} onClick={() => onChange(t.key)}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage(page: number): void }) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if (pages === 1) return null;
+  return (
+    <nav className="row pager" aria-label="Pages">
+      <Button disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
+      <span className="secondary">Page {page} of {pages}, {total} in total</span>
+      <Button disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</Button>
+    </nav>
+  );
+}
+
+// One headline number.
+export function Stat({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'success' | 'warning' | 'danger' }) {
+  return (
+    <div className="stat">
+      <span className="stat-label">{label}</span>
+      <strong className="stat-value" data-tone={tone}>{value}</strong>
+      {note && <span className="stat-note">{note}</span>}
+    </div>
+  );
+}
+
+export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="empty-state">
+      <strong>{title}</strong>
+      {children && <p className="secondary">{children}</p>}
+      {action}
+    </div>
+  );
+}
+
+// After a refused save: goes to the first problem, which can be far below the Save button. Waits for the messages to be on screen.
+export const focusFirstProblem = (form: HTMLElement) =>
+  void setTimeout(() => form.querySelector<HTMLElement>('[aria-invalid="true"], .form-problem')?.focus());

@@ -130,6 +130,25 @@ public sealed class UserTests(ApiFixture api)
         await _world.LoginResponseAsync(target, password: "NewPass9");
     }
 
+    // Otherwise a small role here would be a way into the account of someone who works elsewhere.
+    [Fact]
+    public async Task Giving_another_departments_teacher_a_role_does_not_open_up_their_account()
+    {
+        var (mine, theirs) = (await _world.SectionAsync(), await _world.SectionAsync());
+        var hod = await _world.LoginAsync(await _world.UserAsync(RoleNames.Hod, mine.Department));
+        var teacher = await _world.UserAsync(RoleNames.Faculty, theirs.Department);
+        var reset = new ResetPasswordRequest("Taken-over1");
+        await (await hod.PostJsonAsync($"/api/users/{teacher.Id}/reset-password", reset)).ExpectProblemAsync(HttpStatusCode.Forbidden);
+
+        var role = new AssignmentRequest(await _world.RoleIdAsync(RoleNames.Faculty), mine.Department.BranchId, null, null, null, null);
+        await (await hod.PostJsonAsync($"/api/users/{teacher.Id}/assignments", role)).ExpectAsync(HttpStatusCode.Created);
+
+        await (await hod.GetAsync($"/api/users/{teacher.Id}")).ExpectAsync(HttpStatusCode.OK); // visible, as they work here now
+        await (await hod.PostJsonAsync($"/api/users/{teacher.Id}/reset-password", reset)).ExpectProblemAsync(HttpStatusCode.Forbidden);
+        var principal = await _world.LoginAsync(await _world.UserAsync(RoleNames.Principal, Scope.Institution));
+        await (await principal.PostJsonAsync($"/api/users/{teacher.Id}/reset-password", reset)).ExpectAsync(HttpStatusCode.NoContent);
+    }
+
     [Fact]
     public async Task Pin_reset_validates_digits()
     {

@@ -20,6 +20,7 @@ public sealed class ApiFactory(string connectionString) : WebApplicationFactory<
         builder.UseSetting("Runner:Mode", "Local");
         builder.UseSetting("Evidence:Root", EvidenceRoot);
         builder.UseSetting("Attempts:AutoCloseEnabled", "false");
+        builder.UseSetting("Grading:Enabled", "false");
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<TimeProvider>();

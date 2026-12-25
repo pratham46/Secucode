@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Secucode.Api.Common;
 using Secucode.Api.Data;
@@ -27,24 +28,40 @@ public static class AuthEndpoints
             .ThrowIfInvalid();
 
         var username = req.Username.Trim();
+        // Nobody can have such a name. Keeps "pin:42" (the lock on student 42's exam PIN) out of reach of this form,
+        // and "ásha", which the database reads as "asha", from being a fresh set of tries.
+        if (!UserRules.IsUsername(username))
+            throw ApiException.Unauthorized("Invalid username or password.");
         using var _ = await throttle.AcquireAsync(username);
-        if (throttle.IsLocked(username))
-            throw ApiException.TooManyRequests("Too many failed attempts. Try again in a few minutes.");
-
         var user = await db.Users.SingleOrDefaultAsync(u => u.Username == username);
-        if (user is null || !user.IsActive || !BCrypt.Net.BCrypt.Verify(req.Password, user.PasswordHash))
+        if (!PasswordIsRight(throttle, username, user, req.Password))
         {
-            throttle.Fail(username);
             audit.Record(null, "auth.login_failed", "User", username);
             await db.SaveChangesAsync();
             throw ApiException.Unauthorized("Invalid username or password.");
         }
 
-        throttle.Succeed(username);
         audit.Record(user.Id, "auth.login", "User", user.Id, after: new { req.Client });
         var response = await IssueAsync(db, tokens, time, user, req.Client, replacing: null);
         await db.SaveChangesAsync();
         return response;
+    }
+
+    private static readonly string NobodysHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString());
+
+    // Every password check counts towards one lock per username. Hold the username's gate (AcquireAsync) from here until the result is saved.
+    internal static bool PasswordIsRight(LoginThrottle throttle, string username, [NotNullWhen(true)] User? user, string password)
+    {
+        if (throttle.IsLocked(username))
+            throw ApiException.TooManyRequests("Too many failed attempts. Try again in a few minutes.");
+        var right = BCrypt.Net.BCrypt.Verify(password, user?.PasswordHash ?? NobodysHash); // also for unknown names, so the time taken doesn't tell them apart
+        if (user is null || !user.IsActive || !right)
+        {
+            throttle.Fail(username);
+            return false;
+        }
+        throttle.Succeed(username);
+        return true;
     }
 
     private static async Task<LoginResponse> RefreshAsync(RefreshRequest req, AppDbContext db, TokenService tokens, TimeProvider time)
@@ -54,15 +71,21 @@ public static class AuthEndpoints
         var rt = await db.RefreshTokens.SingleOrDefaultAsync(t => t.TokenHash == hash)
             ?? throw ApiException.Unauthorized("Invalid refresh token.");
 
+        // Ended by signing out or a new password, not swapped for a newer token: nothing was stolen, so other sessions stay.
+        if (rt is { RevokedAt: not null, ReplacedById: null })
+            throw ApiException.Unauthorized("Your session ended. Please sign in again.");
+
         // Conditional revoke makes rotation atomic: only one concurrent refresh can win.
         var won = rt.RevokedAt is null && rt.ExpiresAt > now
             && await db.RefreshTokens.Where(t => t.Id == rt.Id && t.RevokedAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now)) == 1;
         if (rt.RevokedAt is not null || (!won && rt.ExpiresAt > now))
         {
-            // A rotated token came back: assume it was stolen and sign the user out everywhere.
-            await db.RefreshTokens.Where(t => t.UserId == rt.UserId && t.RevokedAt == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
+            // A rotated token came back: assume it was stolen and sign the user out everywhere. Once its own session
+            // is over there is nothing left to protect, and an old token must not be able to end later sessions.
+            if (rt.RevokedAt is null || await SessionIsOpenAsync(db, rt))
+                await db.RefreshTokens.Where(t => t.UserId == rt.UserId && t.RevokedAt == null)
+                    .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
             throw ApiException.Unauthorized("This session was already used. Please sign in again.");
         }
         if (rt.ExpiresAt <= now)
@@ -75,6 +98,16 @@ public static class AuthEndpoints
         var response = await IssueAsync(db, tokens, time, user, rt.Client, replacing: rt);
         await db.SaveChangesAsync();
         return response;
+    }
+
+    // Follows the token to the newest one of its session.
+    private static async Task<bool> SessionIsOpenAsync(AppDbContext db, RefreshToken rt)
+    {
+        var tokens = await db.RefreshTokens.Where(t => t.UserId == rt.UserId).Select(t => new { t.Id, t.ReplacedById, t.RevokedAt }).ToDictionaryAsync(t => t.Id);
+        var last = tokens[rt.Id];
+        while (last.ReplacedById is { } next)
+            last = tokens[next];
+        return last.RevokedAt is null;
     }
 
     private static async Task<IResult> LogoutAsync(RefreshRequest req, AppDbContext db, Caller caller, TimeProvider time)
@@ -103,7 +136,7 @@ public static class AuthEndpoints
         return new MeResponse(user.ToDto(caller.Today), capabilities);
     }
 
-    private static async Task<LoginResponse> IssueAsync(AppDbContext db, TokenService tokens, TimeProvider time, User user,
+    internal static async Task<LoginResponse> IssueAsync(AppDbContext db, TokenService tokens, TimeProvider time, User user,
         ClientKind client, RefreshToken? replacing)
     {
         var now = time.UtcNow();

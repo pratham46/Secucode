@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using Microsoft.Extensions.Options;
+using Secucode.Api.Common;
 using Secucode.Contracts;
 
 namespace Secucode.Api.Features.Runner;
@@ -65,7 +66,7 @@ public sealed class LocalCodeRunner(IOptions<RunnerOptions> options) : ICodeRunn
         }
         catch (Win32Exception)
         {
-            return new RunResult("", $"'{Path.GetFileName(file)}' is not installed on the server.", -1, false, 0);
+            throw new ApiException(503, "Can't run this language", $"'{Path.GetFileName(file)}' is not installed on the server.");
         }
 
         using (proc)
@@ -93,6 +94,14 @@ public sealed class LocalCodeRunner(IOptions<RunnerOptions> options) : ICodeRunn
                 timedOut = true;
                 proc.Kill(entireProcessTree: true);
                 await proc.WaitForExitAsync(CancellationToken.None);
+            }
+            try
+            {
+                await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None);
+            }
+            catch (TimeoutException) // it left a child behind that keeps the output open
+            {
+                return new RunResult("", "", -1, true, 0);
             }
             return new RunResult(await stdoutTask, await stderrTask, timedOut ? -1 : proc.ExitCode, timedOut, 0);
         }

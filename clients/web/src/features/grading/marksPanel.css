@@ -1,0 +1,8 @@
+.marks-head { justify-content: space-between; }
+.marks-panel { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); gap: 32px; align-items: start; }
+.marks-total { display: flex; align-items: baseline; gap: 10px; min-height: 48px; }
+.marks-total .display { font-variant-numeric: tabular-nums; }
+.marks-total .badge { align-self: center; margin-left: 6px; }
+.marks-form .field:first-child { max-width: 200px; }
+.marks-comment { white-space: pre-wrap; }
+@media (max-width: 1099px) { .marks-panel { grid-template-columns: 1fr; } }

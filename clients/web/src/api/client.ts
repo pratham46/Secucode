@@ -104,6 +104,11 @@ export class ApiClient {
     }
   }
 
+  // The server ends every session and answers with a new one for this tab.
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    this.setTokens(await this.post<LoginResponse>('/api/auth/change-password', { currentPassword, newPassword }));
+  }
+
   get<T>(path: string): Promise<T> {
     return this.request<T>('GET', path);
   }

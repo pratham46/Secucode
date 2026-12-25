@@ -18,7 +18,12 @@ public enum Capability
     CreateExams, ManageExams,
     ResetAttempts, ReopenAttempts, ExtendTime, EditQuestionsAfterAttempts,
     ViewResults, ViewEvidence, ViewAudit,
+    ManageQuestionBank, GradeAttempts, PublishResults,
 }
+
+public enum Difficulty { Easy, Medium, Hard }
+
+public enum NotificationKind { ExamScheduled, ExamRescheduled, ExamCancelled, ResultsPublished, TimeExtended, AttemptReset, AttemptReopened }
 
 public enum AttemptEventType { FaceMissing, MultipleFaces, FaceMismatch, FocusLost, Minimized, TabHidden, FullscreenExited, AudioUnavailable }
 

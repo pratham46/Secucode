@@ -120,8 +120,8 @@ describe('ApiClient', () => {
 
     expect(await api.put('/api/x', {})).toBeUndefined();
     const blob = await api.get<Blob>('/api/evidence/1');
-    expect(blob).toBeInstanceOf(Blob);
-    expect(blob.size).toBe(3);
+    // Not toBeInstanceOf(Blob): whether this is Node's Blob or jsdom's depends on the Node version.
+    expect(blob).toMatchObject({ size: 3, type: 'image/jpeg' });
   });
 
   it('restores a session from a stored refresh token', async () => {

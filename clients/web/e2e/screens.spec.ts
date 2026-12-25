@@ -37,7 +37,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await staff.getByRole('row').filter({ hasText: title }).getByRole('button', { name: 'Attempts' }).click();
     await shot('08-attempts', staff);
     await staff.getByRole('link', { name: 'Aman Verma' }).click();
-    await expect(staff.getByRole('img', { name: /^Webcam/ })).toBeVisible();
+    await expect(staff.getByRole('img', { name: /^Webcam picture/ })).toBeVisible();
     await shot('09-attempt-detail', staff);
   });
 }

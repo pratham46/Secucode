@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Secucode.Api.Auth;
 using Secucode.Api.Common;
@@ -8,7 +7,7 @@ using Secucode.Contracts;
 
 namespace Secucode.Api.Features.Users;
 
-public static partial class UserEndpoints
+public static class UserEndpoints
 {
     private const int PageSize = 50;
 
@@ -40,7 +39,7 @@ public static partial class UserEndpoints
         // ponytail: visibility is filtered in memory; fine for one college, push into SQL if users reach tens of thousands
         var visible = new List<User>();
         foreach (var u in await q.OrderBy(u => u.Username).ToListAsync())
-            if (await caller.CanManageUserAsync(Capability.ManageUsers, u) || await caller.CanManageUserAsync(Capability.AssignRoles, u))
+            if (await caller.CanSeeUserAsync(u))
                 visible.Add(u);
 
         var p = Math.Max(page ?? 1, 1);
@@ -52,42 +51,49 @@ public static partial class UserEndpoints
     {
         var username = req.Username?.Trim() ?? "";
         new Validator()
-            .Rule(UsernamePattern().IsMatch(username), "username", "Username must be 3-100 letters, digits, dots, dashes or underscores.")
-            .Rule((req.Password?.Length ?? 0) >= 6, "password", "Password must be at least 6 characters.")
-            .Rule(!string.IsNullOrWhiteSpace(req.FullName) && req.FullName.Trim().Length <= 200, "fullName", "Full name is required (up to 200 characters).")
-            .Rule(ValidEmail(req.Email), "email", "That email address isn't valid.")
-            .Rule(req.Pin is null || PinPattern().IsMatch(req.Pin), "pin", "PIN must be 4 to 6 digits.")
+            .NewPerson(username, req.FullName, req.Email, req.Password, req.Pin)
             .Rule(req.Assignments is { Count: > 0 }, "assignments", "Give the user at least one role.")
             .ThrowIfInvalid();
         if (await db.Users.AnyAsync(u => u.Username == username))
             throw ApiException.Conflict($"The username '{username}' is taken.");
 
         var now = time.UtcNow();
-        var user = new User
-        {
-            Username = username,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.Password),
-            PinHash = req.Pin is null ? null : BCrypt.Net.BCrypt.HashPassword(req.Pin),
-            FullName = req.FullName!.Trim(),
-            Email = string.IsNullOrWhiteSpace(req.Email) ? null : req.Email.Trim(),
-            CreatedAt = now,
-        };
+        var user = NewUser(username, req.FullName!, req.Email, now);
         foreach (var a in req.Assignments!)
-            user.Assignments.Add(await AssignmentRules.BuildAsync(db, caller, a, user.Assignments, user.PinHash is not null, forNewUser: true, now));
+            user.Assignments.Add(await AssignmentRules.BuildAsync(db, caller, a, user.Assignments, req.Pin is not null, forNewUser: true, now));
 
+        SetSecrets(user, req.Password!, req.Pin);
+        await AddAsync(db, caller, audit, [user]);
+        return Results.Created($"/api/users/{user.Id}", user.ToDto(caller.Today));
+    }
+
+    internal static User NewUser(string username, string fullName, string? email, DateTime now) => new()
+    {
+        Username = username, FullName = fullName.Trim(), Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim(), CreatedAt = now,
+    };
+
+    internal static void SetSecrets(User user, string password, string? pin)
+    {
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(password);
+        user.PinHash = pin is null ? null : BCrypt.Net.BCrypt.HashPassword(pin);
+    }
+
+    // One transaction: everybody and their audit rows are saved, or nobody is.
+    internal static async Task AddAsync(AppDbContext db, Caller caller, AuditWriter audit, IReadOnlyList<User> users)
+    {
         await using var tx = await db.Database.BeginTransactionAsync();
-        db.Users.Add(user);
+        db.Users.AddRange(users);
         await db.SaveChangesAsync();
-        audit.Record(caller.UserId, "user.create", "User", user.Id, after: Snapshot(user), branchId: user.Assignments[0].BranchId);
+        foreach (var user in users)
+            audit.Record(caller.UserId, "user.create", "User", user.Id, after: Snapshot(user), branchId: user.Assignments[0].BranchId);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
-        return Results.Created($"/api/users/{user.Id}", user.ToDto(caller.Today));
     }
 
     private static async Task<UserDto> GetAsync(int id, AppDbContext db, Caller caller)
     {
         var user = await FindAsync(db, id) ?? throw ApiException.NotFound("User");
-        if (!await caller.CanManageUserAsync(Capability.ManageUsers, user) && !await caller.CanManageUserAsync(Capability.AssignRoles, user))
+        if (!await caller.CanSeeUserAsync(user))
             throw ApiException.NotFound("User");
         return user.ToDto(caller.Today);
     }
@@ -95,10 +101,7 @@ public static partial class UserEndpoints
     private static async Task<UserDto> UpdateAsync(int id, UpdateUserRequest req, AppDbContext db, Caller caller, AuditWriter audit, TimeProvider time)
     {
         var user = await ManageableAsync(db, caller, id);
-        new Validator()
-            .Rule(!string.IsNullOrWhiteSpace(req.FullName) && req.FullName.Trim().Length <= 200, "fullName", "Full name is required (up to 200 characters).")
-            .Rule(ValidEmail(req.Email), "email", "That email address isn't valid.")
-            .ThrowIfInvalid();
+        new Validator().NameAndEmail(req.FullName, req.Email).ThrowIfInvalid();
 
         var before = Snapshot(user);
         var deactivating = user.IsActive && !req.IsActive;
@@ -129,7 +132,7 @@ public static partial class UserEndpoints
     private static async Task<IResult> ResetPasswordAsync(int id, ResetPasswordRequest req, AppDbContext db, Caller caller, AuditWriter audit, TimeProvider time)
     {
         var user = await ManageableAsync(db, caller, id);
-        new Validator().Rule((req.NewPassword?.Length ?? 0) >= 6, "newPassword", "Password must be at least 6 characters.").ThrowIfInvalid();
+        new Validator().Password("newPassword", req.NewPassword).ThrowIfInvalid();
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.NewPassword);
         await using var tx = await db.Database.BeginTransactionAsync();
         audit.Record(caller.UserId, "user.reset_password", "User", user.Id, branchId: user.Assignments.FirstOrDefault()?.BranchId);
@@ -142,7 +145,7 @@ public static partial class UserEndpoints
     private static async Task<IResult> ResetPinAsync(int id, ResetPinRequest req, AppDbContext db, Caller caller, AuditWriter audit)
     {
         var user = await ManageableAsync(db, caller, id);
-        new Validator().Rule(req.NewPin is not null && PinPattern().IsMatch(req.NewPin), "newPin", "PIN must be 4 to 6 digits.").ThrowIfInvalid();
+        new Validator().Pin("newPin", req.NewPin).ThrowIfInvalid();
         user.PinHash = BCrypt.Net.BCrypt.HashPassword(req.NewPin);
         audit.Record(caller.UserId, "user.reset_pin", "User", user.Id, branchId: user.Assignments.FirstOrDefault()?.BranchId);
         await db.SaveChangesAsync();
@@ -152,12 +155,12 @@ public static partial class UserEndpoints
     private static async Task<User> ManageableAsync(AppDbContext db, Caller caller, int id)
     {
         var user = await FindAsync(db, id) ?? throw ApiException.NotFound("User");
-        if (!await caller.CanManageUserAsync(Capability.ManageUsers, user))
-            throw ApiException.Forbidden("You can't manage this user.");
+        if (!await caller.CanManageUserAsync(user))
+            throw ApiException.Forbidden("You can't manage this user. All their roles must be below yours and in your part of the college.");
         return user;
     }
 
-    private static Task RevokeSessionsAsync(AppDbContext db, int userId, TimeProvider time)
+    internal static Task RevokeSessionsAsync(AppDbContext db, int userId, TimeProvider time)
     {
         var now = time.UtcNow();
         return db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null)
@@ -169,13 +172,4 @@ public static partial class UserEndpoints
         u.Username, u.FullName, u.Email, u.IsActive,
         Roles = u.Assignments.Select(a => new { Role = a.Role.Name, a.BranchId, a.ClassId, a.BatchId, a.ValidFrom, a.ValidTo }).ToList(),
     };
-
-    private static bool ValidEmail(string? email) =>
-        string.IsNullOrWhiteSpace(email) || (email.Contains('@') && email.Trim().Length <= 200);
-
-    [GeneratedRegex("^[A-Za-z0-9._-]{3,100}$")]
-    private static partial Regex UsernamePattern();
-
-    [GeneratedRegex(@"^\d{4,6}$")]
-    private static partial Regex PinPattern();
 }

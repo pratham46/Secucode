@@ -1,4 +1,7 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Secucode.Api.Data.Entities;
 using Secucode.Contracts;
 
@@ -14,11 +17,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<SchoolClass> Classes => Set<SchoolClass>();
     public DbSet<Batch> Batches => Set<Batch>();
+    public DbSet<Subject> Subjects => Set<Subject>();
+    public DbSet<Room> Rooms => Set<Room>();
     public DbSet<Exam> Exams => Set<Exam>();
     public DbSet<Question> Questions => Set<Question>();
     public DbSet<Attempt> Attempts => Set<Attempt>();
     public DbSet<AttemptEvent> AttemptEvents => Set<AttemptEvent>();
     public DbSet<EvidenceFile> EvidenceFiles => Set<EvidenceFile>();
+    public DbSet<Grade> Grades => Set<Grade>();
+    public DbSet<BankQuestion> BankQuestions => Set<BankQuestion>();
+    public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<SystemSettings> SystemSettings => Set<SystemSettings>();
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
 
@@ -32,7 +40,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.Properties<Capability>().HaveConversion<string>().HaveMaxLength(40);
         b.Properties<AttemptEventType>().HaveConversion<string>().HaveMaxLength(32);
         b.Properties<EvidenceKind>().HaveConversion<string>().HaveMaxLength(16);
+        b.Properties<Difficulty>().HaveConversion<string>().HaveMaxLength(16);
+        b.Properties<NotificationKind>().HaveConversion<string>().HaveMaxLength(32);
+        b.Properties<decimal>().HavePrecision(6, 2);
     }
+
+    // A list stored as one JSON column. Rows that existed before the column was added hold '', which reads as an empty list.
+    private static void JsonList<T>(PropertyBuilder<List<T>> p) => p.HasColumnType("mediumtext").HasConversion(
+        v => JsonSerializer.Serialize(v, Json.Options),
+        v => v == "" ? new List<T>() : JsonSerializer.Deserialize<List<T>>(v, Json.Options)!,
+        new ValueComparer<List<T>>((a, b) => a!.SequenceEqual(b!), v => v.Aggregate(0, (h, x) => HashCode.Combine(h, x)), v => v.ToList()));
 
     protected override void OnModelCreating(ModelBuilder m)
     {
@@ -86,6 +103,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         m.Entity<SchoolClass>(e => { e.ToTable("classes"); e.HasIndex(x => x.Name).IsUnique(); e.Property(x => x.Name).HasMaxLength(100); });
         m.Entity<Batch>(e => { e.ToTable("batches"); e.HasIndex(x => x.Name).IsUnique(); e.Property(x => x.Name).HasMaxLength(100); });
 
+        m.Entity<Subject>(e => { e.ToTable("subjects"); e.HasIndex(x => x.Name).IsUnique(); e.Property(x => x.Name).HasMaxLength(100); });
+        m.Entity<Room>(e => { e.ToTable("rooms"); e.HasIndex(x => x.Name).IsUnique(); e.Property(x => x.Name).HasMaxLength(100); });
+
         m.Entity<Exam>(e =>
         {
             e.ToTable("exams");
@@ -97,12 +117,49 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasOne<SchoolClass>().WithMany().HasForeignKey(x => x.ClassId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Batch>().WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedBy).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Subject>().WithMany().HasForeignKey(x => x.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Room>().WithMany().HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.InvigilatorId).OnDelete(DeleteBehavior.Restrict);
         });
 
         m.Entity<Question>(e =>
         {
             e.ToTable("questions");
             e.Property(x => x.Text).HasColumnType("text");
+            JsonList(e.Property(x => x.TestCases));
+            e.HasOne<BankQuestion>().WithMany().HasForeignKey(x => x.BankQuestionId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        m.Entity<BankQuestion>(e =>
+        {
+            e.ToTable("bank_questions");
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.Text).HasColumnType("text");
+            JsonList(e.Property(x => x.TestCases));
+            e.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Subject>().WithMany().HasForeignKey(x => x.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        m.Entity<Grade>(e =>
+        {
+            e.ToTable("grades");
+            e.HasKey(x => x.AttemptId);
+            e.Property(x => x.AttemptId).ValueGeneratedNever();
+            e.Ignore(x => x.Marks);
+            e.Property(x => x.Comment).HasMaxLength(2000);
+            JsonList(e.Property(x => x.Results));
+            e.HasOne<Attempt>().WithOne(a => a.Grade).HasForeignKey<Grade>(x => x.AttemptId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        m.Entity<Notification>(e =>
+        {
+            e.ToTable("notifications");
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.Body).HasMaxLength(500);
+            e.Property(x => x.Link).HasMaxLength(200);
+            e.HasIndex(x => new { x.UserId, x.CreatedAt });
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         m.Entity<Attempt>(e =>
@@ -112,7 +169,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasIndex(x => new { x.Status, x.DeadlineAt });
             e.HasOne(x => x.Exam).WithMany().HasForeignKey(x => x.ExamId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne<Question>().WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Question).WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.QuestionText).HasColumnType("text");
             e.Property(x => x.Code).HasColumnType("mediumtext");
             e.Property(x => x.Language).HasMaxLength(20);

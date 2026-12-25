@@ -15,7 +15,9 @@ using Microsoft.OpenApi.Models;
 using Secucode.Api.Data;
 using Secucode.Api.Features.Runner;
 using Secucode.Api.Features.Attempts;
+using Secucode.Api.Features.Grading;
 using Secucode.Api.Features.Live;
+using Secucode.Api.Features.Notifications;
 
 namespace Secucode.Api;
 
@@ -92,10 +94,15 @@ public static class ServiceSetup
         services.AddScoped<Caller>();
         services.AddScoped<AuditWriter>();
         services.Configure<RunnerOptions>(config.GetSection("Runner"));
+        services.AddSingleton<DockerCodeRunner>();
+        services.AddSingleton<LocalCodeRunner>();
         services.AddSingleton<ICodeRunner>(sp =>
-            sp.GetRequiredService<IOptions<RunnerOptions>>().Value.Mode.Equals("Docker", StringComparison.OrdinalIgnoreCase)
-                ? ActivatorUtilities.CreateInstance<DockerCodeRunner>(sp)
-                : ActivatorUtilities.CreateInstance<LocalCodeRunner>(sp));
+        {
+            var o = sp.GetRequiredService<IOptions<RunnerOptions>>().Value;
+            var docker = o.Mode.Equals("Docker", StringComparison.OrdinalIgnoreCase);
+            return new QueuedCodeRunner(docker ? sp.GetRequiredService<DockerCodeRunner>() : sp.GetRequiredService<LocalCodeRunner>(), o.MaxAtOnce);
+        });
+        services.AddSingleton<TestRunner>();
         services.AddRateLimiter(o =>
         {
             o.OnRejected = (ctx, _) => new ValueTask(ErrorHandling.WriteAsync(ctx.HttpContext, 429, "Too many requests",
@@ -106,11 +113,13 @@ public static class ServiceSetup
         });
         services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         services.AddSingleton<LiveNotifier>();
+        services.AddScoped<Notifier>();
         services.Configure<EvidenceOptions>(config.GetSection("Evidence"));
         services.AddSingleton<EvidenceStore>();
         services.Configure<AttemptOptions>(config.GetSection("Attempts"));
         services.AddSingleton<AutoCloseService>();
         services.AddHostedService(sp => sp.GetRequiredService<AutoCloseService>());
+        services.AddGrading(config);
         return services;
     }
 

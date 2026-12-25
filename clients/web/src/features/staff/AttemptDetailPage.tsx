@@ -1,21 +1,30 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
-import { isLanguage, type AttemptDetailDto } from '../../api/types';
-import { useAuth } from '../../auth/AuthContext';
-import { eventLabel, formatDateTime, statusLabel } from '../../lib/format';
-import { Badge, Button, Card, DataTable, ErrorBar, Spinner } from '../../ui';
+import { isLanguage, type AttemptDetailDto, type ExamDto } from '../../api/types';
+import { useAuth, useSession } from '../../auth/AuthContext';
+import { formatDateTime, formatWindow, statusLabel } from '../../lib/format';
+import { Badge, Button, Card, ErrorBar, Spinner } from '../../ui';
 import { CodeEditor } from '../../ui/CodeEditor';
-import { EvidenceView } from './EvidenceView';
+import { isBeingMarked, MarksPanel } from '../grading/MarksPanel';
+import { AttemptCorrections } from './Corrections';
+import { EvidenceTimeline } from './EvidenceView';
 
 export function AttemptDetailPage() {
   const { id } = useParams();
   const { api } = useAuth();
+  const session = useSession();
   const navigate = useNavigate();
-  const detail = useQuery({ queryKey: ['attempt', id], queryFn: () => api.get<AttemptDetailDto>(`/api/attempts/${id}`) });
+  const detail = useQuery({
+    queryKey: ['attempt', id],
+    queryFn: () => api.get<AttemptDetailDto>(`/api/attempts/${id}`),
+    refetchInterval: q => (q.state.data && isBeingMarked(q.state.data.attempt, q.state.data.grade) ? 3000 : false),
+  });
+  const examId = detail.data?.attempt.examId;
+  const exam = useQuery({ queryKey: ['exam', String(examId)], queryFn: () => api.get<ExamDto>(`/api/exams/${examId}`), enabled: examId !== undefined });
 
-  if (detail.isPending) return <Spinner size={28} />;
-  if (detail.isError) return <ErrorBar error={detail.error} onRetry={() => detail.refetch()} />;
-  const { attempt, studentName, events, evidence } = detail.data;
+  // A failed refresh keeps the page, and with it a comment being typed.
+  if (!detail.data) return detail.isError ? <ErrorBar error={detail.error} onRetry={() => detail.refetch()} /> : <Spinner size={28} />;
+  const { attempt, studentName, events, evidence, grade } = detail.data;
   const language = isLanguage(attempt.language) ? attempt.language : 'Python';
 
   return (
@@ -23,35 +32,27 @@ export function AttemptDetailPage() {
       <div className="page-header">
         <h1 className="title">{studentName}</h1>
         <Badge tone={attempt.status === 'InProgress' ? 'accent' : 'neutral'}>{statusLabel(attempt.status)}</Badge>
+        {exam.data && <AttemptCorrections attempt={attempt} exam={exam.data} studentName={studentName} />}
+        <Button onClick={() => navigate(`/exams/${attempt.examId}/results`)}>Results</Button>
         <Button onClick={() => navigate(`/exams/${attempt.examId}/attempts`)}>Back to attempts</Button>
       </div>
       <Card className="stack">
         <p className="secondary">
-          Attempt {attempt.attemptNumber} · {attempt.client} · started {formatDateTime(attempt.startedAt)}
-          {attempt.submittedAt && ` · submitted ${formatDateTime(attempt.submittedAt)}`} · {attempt.strikes} strikes
+          Attempt {attempt.attemptNumber} in the {attempt.client.toLowerCase()} app, {attempt.submittedAt ? formatWindow(attempt.startedAt, attempt.submittedAt) : `started ${formatDateTime(attempt.startedAt)}`}, {attempt.strikes === 1 ? '1 strike' : `${attempt.strikes} strikes`}
         </p>
         {attempt.submitReason && <p><strong>Submit reason:</strong> {attempt.submitReason}</p>}
         <h2 className="subtitle">Question</h2>
         <p className="question-text">{attempt.questionText}</p>
       </Card>
+      {exam.data ? <MarksPanel attempt={attempt} grade={grade} exam={exam.data} />
+        : exam.isError && <ErrorBar error={exam.error} onRetry={() => exam.refetch()} />}
       <Card className="stack">
         <h2 className="subtitle">Code ({attempt.language ?? 'not saved yet'})</h2>
         <div className="code-box"><CodeEditor value={attempt.code} language={language} readOnly label="Submitted code" /></div>
       </Card>
       <Card className="stack">
-        <h2 className="subtitle">Proctoring events</h2>
-        <DataTable caption="Proctoring events" rows={events} rowKey={e => e.id} empty="No events."
-          columns={[
-            { header: 'Time', cell: e => formatDateTime(e.occurredAt) },
-            { header: 'Event', cell: e => eventLabel(e.type) },
-            { header: 'Detail', cell: e => e.detail ?? '' },
-            { header: 'Evidence', cell: e => (e.evidenceId ? <a href={`#evidence-${e.evidenceId}`}>View</a> : '') },
-          ]} />
-      </Card>
-      <Card className="stack">
-        <h2 className="subtitle">Evidence</h2>
-        {evidence.length === 0 ? <p className="secondary">No evidence uploaded.</p>
-          : <div className="evidence-grid">{evidence.map(ev => <EvidenceView key={ev.id} evidence={ev} />)}</div>}
+        <h2 className="subtitle">What the proctoring saw</h2>
+        {exam.data && <EvidenceTimeline startedAt={attempt.startedAt} events={events} evidence={evidence} mayOpen={session.canOnExam('ViewEvidence', exam.data)} />}
       </Card>
     </>
   );

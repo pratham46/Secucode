@@ -69,9 +69,10 @@ public sealed class Caller(AppDbContext db, TimeProvider time)
         return false;
     }
 
-    // Spec §5.3 step 3: creators can always manage and view their own exam; everything else comes from the grid.
+    // Spec §5.3 step 3: creators can always manage and view their own exam, and its invigilator can watch it, while they are staff; everything else comes from the grid.
     public async Task<bool> CanOnExamAsync(Capability cap, Exam exam) =>
-        (exam.CreatedBy == UserId && cap is Capability.ManageExams or Capability.ViewResults)
+        (((exam.CreatedBy == UserId && cap is Capability.ManageExams or Capability.ViewResults)
+            || (exam.InvigilatorId == UserId && cap is Capability.ViewResults)) && await IsStaffAsync())
         || await CanAsync(cap, exam.Target, exam.CreatedBy);
 
     // Spec §5.5: lower rank only, except Super Admins may handle the Super Admin role.
@@ -89,17 +90,32 @@ public sealed class Caller(AppDbContext db, TimeProvider time)
         return true;
     }
 
-    public async Task<bool> CanManageUserAsync(Capability cap, User target)
+    // Seeing someone in the lists: one of their roles in the caller's part of the college is enough.
+    public async Task<bool> CanSeeUserAsync(User target)
     {
         if (!await OutranksUserAsync(target))
             return false;
-        if (target.Assignments.Count == 0)
-            return await CanAsync(cap, Scope.Institution);
-        foreach (var a in target.Assignments)
-            if (await CanAsync(cap, a.Scope))
+        foreach (var scope in ScopesOf(target.Assignments))
+            if (await CanAsync(Capability.ManageUsers, scope) || await CanAsync(Capability.AssignRoles, scope))
                 return true;
         return false;
     }
+
+    // Changing their account or password gives access to everything they can do, so all their roles must be in the caller's part.
+    // Otherwise giving another department's teacher a small role here would open up their account.
+    public async Task<bool> CanManageUserAsync(User target)
+    {
+        if (!await OutranksUserAsync(target))
+            return false;
+        var current = target.Assignments.Where(a => a.ValidTo is null || a.ValidTo >= Today).ToList(); // ended roles give nothing away
+        foreach (var scope in ScopesOf(current.Count > 0 ? current : target.Assignments))
+            if (!await CanAsync(Capability.ManageUsers, scope))
+                return false;
+        return true;
+    }
+
+    private static List<Scope> ScopesOf(List<RoleAssignment> assignments) =>
+        assignments.Count == 0 ? [Scope.Institution] : assignments.Select(a => a.Scope).ToList();
 
     public async Task RequireAsync(Capability cap, Scope target, string message)
     {

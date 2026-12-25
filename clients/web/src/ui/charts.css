@@ -1,0 +1,40 @@
+.figure { margin: 0; display: grid; gap: 16px; align-content: start; min-width: 0; }
+.figure figcaption { display: grid; gap: 2px; }
+.figure details summary { cursor: pointer; color: var(--text-secondary); font-size: var(--fs-caption); }
+.figure-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.figure-table th, .figure-table td { padding: 4px 8px 4px 0; text-align: right; font-weight: 400; border-bottom: 1px solid var(--border); }
+.figure-table th:first-child { text-align: left; }
+.figure-table thead th { color: var(--text-secondary); font-size: var(--fs-caption); }
+
+.plot { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin-top: 8px; }
+.plot-ticks { position: relative; min-width: 2.8em; font-size: var(--fs-caption); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.plot-ticks span { position: absolute; right: 0; transform: translateY(50%); line-height: 1; }
+.plot-area { position: relative; height: 220px; border-radius: 2px; touch-action: pan-y; }
+.plot-area:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.plot-line { position: absolute; left: 0; right: 0; height: 1px; background: var(--border); }
+.plot-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-strong); }
+.plot-area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot-area path { fill: none; stroke: var(--chart); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.plot-dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--chart); box-shadow: 0 0 0 2px var(--surface-raised); transform: translate(-50%, 50%); }
+.plot-dot[data-on="true"] { width: 12px; height: 12px; }
+.plot-columns { position: absolute; inset: 0; display: flex; }
+.plot-columns > span { flex: 1; display: flex; align-items: flex-end; justify-content: center; }
+.plot-columns > span[data-on="true"] { background: var(--subtle-hover); }
+.plot-columns i { width: calc(100% - 8px); max-width: 24px; min-height: 2px; background: var(--chart); border-radius: 4px 4px 0 0; }
+.plot-names { grid-column: 2; display: grid; font-size: var(--fs-caption); color: var(--text-secondary); }
+.plot-names span { display: flex; justify-content: center; white-space: nowrap; min-width: 0; }
+.plot-tip {
+  position: absolute; bottom: calc(100% - 64px); z-index: 1; display: grid; padding: 8px 12px; border-radius: var(--radius); pointer-events: none; white-space: nowrap;
+  background: var(--surface-raised); border: 1px solid var(--border); box-shadow: 0 4px 16px rgb(0 0 0 / 0.14); font-size: var(--fs-caption); color: var(--text-secondary);
+}
+.plot-tip strong { font-size: var(--fs-body); color: var(--text-primary); }
+.plot-tip[data-side="right"] { margin-left: 16px; }
+.plot-tip[data-side="left"] { transform: translateX(calc(-100% - 16px)); }
+
+.bar { display: flex; align-items: center; gap: 8px; min-width: 140px; font-variant-numeric: tabular-nums; }
+.bar i { height: 10px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--chart); }
+
+@media (forced-colors: active) {
+  .plot-columns i, .plot-dot, .bar i { background: CanvasText; forced-color-adjust: none; }
+  .plot-area path { stroke: CanvasText; }
+}

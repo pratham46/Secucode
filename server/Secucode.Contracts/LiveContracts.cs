@@ -14,5 +14,8 @@ public static class LiveMessages
     public const string AttemptReopened = "AttemptReopened";
     public const string AttemptVoided = "AttemptVoided";
 
+    // Sent to one user with a NotificationDto (the others above carry a LiveAttemptMessage).
+    public const string NotificationReceived = "NotificationReceived";
+
     public static readonly string[] All = [AttemptStarted, EventRecorded, CodeSaved, AttemptSubmitted, DeadlineChanged, AttemptReopened, AttemptVoided];
 }

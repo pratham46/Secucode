@@ -47,6 +47,22 @@ public sealed class AuditTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Entries_name_the_person_and_the_exam_they_are_about()
+    {
+        var a = await _world.SectionAsync();
+        var hod = await _world.LoginAsync(await _world.UserAsync(RoleNames.Hod, a.Department));
+        var exam = await (await hod.PostJsonAsync("/api/exams", NewExam(a))).ReadAsync<ExamDto>(Created);
+        var student = await _world.UserAsync(RoleNames.Student, a.Batch);
+        var attempt = await (await (await _world.LoginAsync(student)).PostJsonAsync($"/api/exams/{exam.Id}/attempts", new StartAttemptRequest(World.Pin))).ReadAsync<AttemptDto>(Created);
+        await (await hod.PostJsonAsync($"/api/attempts/{attempt.Id}/extend", new ExtendAttemptRequest(5, "Power cut"))).ExpectAsync(OK);
+
+        var entry = (await Audit(hod, $"entityType=Attempt&entityId={attempt.Id}")).Items.Single(e => e.Action == "attempt.extend");
+        var name = await _world.WithDb(db => db.Users.Where(u => u.Id == student.Id).Select(u => u.FullName).SingleAsync());
+
+        Assert.Equal((name, exam.Title), (entry.EntityName, entry.ExamTitle));
+    }
+
+    [Fact]
     public async Task Department_viewer_still_sees_the_history_of_a_deleted_exam()
     {
         var a = await _world.SectionAsync();

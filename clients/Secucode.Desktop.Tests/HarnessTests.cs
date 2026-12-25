@@ -3,6 +3,7 @@ using Secucode.Api.Tests.Infrastructure;
 
 namespace Secucode.Desktop.Tests;
 
+[Trait("Category", "Database")]
 [Collection(DesktopApiCollection.Name)]
 public sealed class HarnessTests(ApiFixture api)
 {

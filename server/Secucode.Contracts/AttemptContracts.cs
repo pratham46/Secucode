@@ -10,10 +10,13 @@ public sealed record AttemptEventDto(long Id, AttemptEventType Type, DateTime Oc
 
 public sealed record EvidenceDto(long Id, EvidenceKind Kind, string ContentType, long SizeBytes, DateTime CreatedAt);
 
-public sealed record AttemptDetailDto(AttemptDto Attempt, string StudentName, IReadOnlyList<AttemptEventDto> Events, IReadOnlyList<EvidenceDto> Evidence);
+// Samples: the question's sample tests. Grade: staff always; the student only once the exam's results are published.
+public sealed record AttemptDetailDto(AttemptDto Attempt, string StudentName, IReadOnlyList<AttemptEventDto> Events, IReadOnlyList<EvidenceDto> Evidence,
+    IReadOnlyList<TestCaseDto>? Samples = null, GradeDto? Grade = null);
 
 public sealed record AttemptSummaryDto(int Id, int StudentId, string StudentName, int AttemptNumber, AttemptStatus Status, ClientKind Client,
-    DateTime StartedAt, DateTime DeadlineAt, DateTime? SubmittedAt, int Strikes);
+    DateTime StartedAt, DateTime DeadlineAt, DateTime? SubmittedAt, int Strikes,
+    decimal? Marks = null, int? MaxMarks = null, DateTime? LastSavedAt = null, AttemptEventType? LastEvent = null, DateTime? LastEventAt = null);
 
 public sealed record SaveCodeRequest(string Code, string Language);
 

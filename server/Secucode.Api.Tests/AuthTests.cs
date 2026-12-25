@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Secucode.Api.Auth;
 using Secucode.Api.Tests.Infrastructure;
 using Secucode.Contracts;
@@ -66,6 +67,29 @@ public sealed class AuthTests(ApiFixture api)
         await _world.LoginResponseAsync(u);
     }
 
+    // MySQL finds "ásha" when asked for "asha"; that must not give a guesser a fresh set of tries.
+    [Fact]
+    public async Task Spelling_the_username_with_accents_does_not_get_around_the_lock()
+    {
+        var u = await _world.UserAsync(RoleNames.Faculty, (await _world.SectionAsync()).Department);
+        for (var i = 0; i < 5; i++)
+            await (await Anonymous.PostJsonAsync("/api/auth/login", new LoginRequest(u.Username, "wrong", ClientKind.Web)))
+                .ExpectProblemAsync(HttpStatusCode.Unauthorized);
+
+        var accented = "ú" + u.Username[1..];
+        await (await Anonymous.PostJsonAsync("/api/auth/login", new LoginRequest(accented, World.Password, ClientKind.Web)))
+            .ExpectProblemAsync(HttpStatusCode.Unauthorized);
+    }
+
+    // PIN checks share the throttle under "pin:{id}": the sign-in form must not be able to lock a student out of an exam.
+    [Fact]
+    public async Task Signing_in_as_a_pin_lock_does_not_lock_the_pin()
+    {
+        for (var i = 0; i < 6; i++)
+            await (await Anonymous.PostJsonAsync("/api/auth/login", new LoginRequest("pin:42", "x", ClientKind.Web))).ExpectProblemAsync(HttpStatusCode.Unauthorized);
+        Assert.False(api.Factory.Services.GetRequiredService<LoginThrottle>().IsLocked("pin:42"));
+    }
+
     [Fact]
     public async Task Refresh_rotates_and_reusing_an_old_token_revokes_every_session()
     {
@@ -77,6 +101,18 @@ public sealed class AuthTests(ApiFixture api)
 
         await (await Anonymous.PostJsonAsync("/api/auth/refresh", new RefreshRequest(first.RefreshToken))).ExpectProblemAsync(HttpStatusCode.Unauthorized);
         await (await Anonymous.PostJsonAsync("/api/auth/refresh", new RefreshRequest(second.RefreshToken))).ExpectProblemAsync(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task An_old_token_cannot_end_the_sessions_that_came_after_its_own()
+    {
+        var u = await _world.UserAsync(RoleNames.Faculty, (await _world.SectionAsync()).Department);
+        var stolen = await _world.LoginResponseAsync(u);
+        var swapped = await (await Anonymous.PostJsonAsync("/api/auth/refresh", new RefreshRequest(stolen.RefreshToken))).ReadAsync<LoginResponse>();
+        var fresh = await (await _world.Client(swapped.AccessToken).PostJsonAsync("/api/auth/change-password", new ChangePasswordRequest(World.Password, "Brand-new9"))).ReadAsync<LoginResponse>();
+
+        await (await Anonymous.PostJsonAsync("/api/auth/refresh", new RefreshRequest(stolen.RefreshToken))).ExpectProblemAsync(HttpStatusCode.Unauthorized);
+        await (await Anonymous.PostJsonAsync("/api/auth/refresh", new RefreshRequest(fresh.RefreshToken))).ExpectAsync(HttpStatusCode.OK);
     }
 
     [Fact]

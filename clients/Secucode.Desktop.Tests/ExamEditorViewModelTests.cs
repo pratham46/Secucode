@@ -54,6 +54,7 @@ public sealed class ExamEditorInputTests
     }
 }
 
+[Trait("Category", "Database")]
 [Collection(DesktopApiCollection.Name)]
 public sealed class ExamEditorViewModelTests(ApiFixture api)
 {
@@ -125,5 +126,28 @@ public sealed class ExamEditorViewModelTests(ApiFixture api)
 
         Assert.Equal(400, e.Status);
         Assert.Contains("title", e.Errors.Keys, StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Saving_an_exam_keeps_what_only_the_web_app_can_edit()
+    {
+        var (client, s, author) = await FacultyAsync();
+        var room = await _world.WithDb(async db => { var r = new Secucode.Api.Data.Entities.Room { Name = World.Unique("Lab") }; db.Add(r); await db.SaveChangesAsync(); return r.Id; });
+        Secucode.Contracts.TestCaseDto[] tests = [new("1", "1", IsSample: true)];
+        var exam = await _world.ExamAsync(author.Id, s.Batch, questions: 1, configure: e =>
+        {
+            (e.RoomId, e.InvigilatorId, e.PassPercent) = (room, author.Id, 55);
+            (e.Questions[0].Marks, e.Questions[0].TestCases) = (30, [.. tests]);
+        });
+        var vm = new ExamEditorViewModel(client, exam.Id);
+        await vm.LoadAsync();
+        vm.Title = World.Unique("Renamed");
+
+        await vm.SaveAsync(vm.BuildRequest().Request!);
+
+        var saved = await client.ExamAsync(exam.Id);
+        Assert.Equal((vm.Title, room, author.Id, 55), (saved.Title, saved.RoomId, saved.InvigilatorId, saved.PassPercent));
+        Assert.Equal(30, saved.Questions![0].Marks);
+        Assert.Equal(tests, saved.Questions[0].TestCases);
     }
 }
