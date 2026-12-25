@@ -45,4 +45,14 @@ Security review of the API (read from code, nothing run). Fixed: PIN locks reach
 - [ ] Results can be published while students can still start (refuse before the end unless everyone has finished; `cycle.spec.ts` publishes early)
 - [ ] `bankQuestionId` from another department is accepted: `EnsureReferencesExistAsync`
 
-Not finished: the correctness review of the API and the review of the web app (stopped, run them again), merging `part/desktop` ("Check samples" in the exam window, worktree `.worktrees/desktop`), README, Docker-category API tests, desktop suite, one full `scripts/test-e2e.sh` run after the last fixes.
+Correctness review of the API (2 and the demo dates were run, the rest read from code). Demo exam times are fixed. Still open:
+
+- [ ] Rewriting a question while someone writes it marks their answer with the new tests: `ExamEndpoints.SyncQuestions` should retire the used row and add a new one
+- [ ] Local runner: a child process that keeps the output open holds up marking past the time limit: `LocalCodeRunner`
+- [ ] A client that leaves out the new fields (old desktop build) clears subject, room and invigilator and resets the pass mark: `PassPercent` as `int?`, null on an update keeps all four
+- [ ] Two people editing one exam: the later save silently undoes the earlier one. Version in `ExamDto`, 409 on a mismatch
+- [ ] Lowering a question's marks under marks given by hand shows more than 100%: `GradingService`
+- [ ] Switching an exam off and on again tells students who already took it "New exam": `Notifier`
+- [ ] An exam whose invigilator was deactivated can't be saved: check the invigilator only when it changes
+
+Not finished: the review of the web app (stopped by the limit, continue it), merging `part/desktop` ("Check samples" in the exam window, worktree `.worktrees/desktop`), README, Docker-category API tests, desktop suite, one full `scripts/test-e2e.sh` run after the last fixes.
