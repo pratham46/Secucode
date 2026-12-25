@@ -4,6 +4,34 @@
         xmlns:theme="clr-namespace:Secucode.Desktop.Theme"
         Style="{StaticResource AppWindow}" Title="SecuCode exam"
         WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized" Topmost="True">
+    <Window.Resources>
+        <!-- LabelledText: what a test reads and prints. Not selectable, because copying is blocked during the exam. -->
+        <DataTemplate x:Key="LabelledText">
+            <Grid Margin="0,6,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}"/>
+                <TextBlock Grid.Column="1" TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{Binding Text}"/>
+                            <Setter Property="FontFamily" Value="{StaticResource CodeFont}"/>
+                            <Setter Property="FontSize" Value="13"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text}" Value="">
+                                    <Setter Property="Text" Value="(empty)"/>
+                                    <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
     <Grid>
         <DockPanel Margin="20">
             <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
@@ -46,7 +74,24 @@
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Top" Text="Question" Style="{StaticResource Caption}" Margin="0,0,0,8"/>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <TextBlock x:Name="QuestionText" Style="{StaticResource Body}" FontSize="15"/>
+                            <StackPanel>
+                                <TextBlock x:Name="QuestionText" Style="{StaticResource Body}" FontSize="15"/>
+                                <StackPanel x:Name="SamplesPanel" Margin="0,20,0,0" Visibility="Collapsed">
+                                    <ItemsControl x:Name="SampleList" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="0,12">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                                        <ItemsControl ItemsSource="{Binding Texts}" ItemTemplate="{StaticResource LabelledText}" Focusable="False"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="Marking can use other tests too." Style="{StaticResource Caption}"/>
+                                </StackPanel>
+                            </StackPanel>
                         </ScrollViewer>
                     </DockPanel>
                 </Border>
@@ -58,12 +103,15 @@
                         <RowDefinition Height="2*"/>
                     </Grid.RowDefinitions>
                     <DockPanel Margin="0,0,0,8">
-                        <Button x:Name="RunButton" DockPanel.Dock="Right" Click="Run_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="Run"/>
-                            </StackPanel>
-                        </Button>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="RunButton" Click="Run_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Run"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="CheckButton" Content="Check samples" Margin="8,0,0,0" Visibility="Collapsed" Click="Check_Click"/>
+                        </StackPanel>
                         <ComboBox x:Name="LanguageBox" Width="160" HorizontalAlignment="Left"/>
                     </DockPanel>
                     <TextBox x:Name="CodeEditor" Grid.Row="1" Style="{StaticResource CodeEditor}"/>
@@ -85,6 +133,42 @@
                         <TextBox x:Name="StdinBox" Style="{StaticResource CodeEditor}"/>
                         <TextBox x:Name="OutputBox" Grid.Column="2" Style="{StaticResource CodeEditor}" IsReadOnly="True"
                                  Background="{DynamicResource SurfaceSunken}"/>
+                        <!-- Takes the output's place after "Check samples", until the next Run. -->
+                        <Border x:Name="ResultsPanel" Grid.Column="2" Visibility="Collapsed" CornerRadius="{StaticResource ControlRadius}"
+                                Background="{DynamicResource SurfaceSunken}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12" AutomationProperties.Name="Sample test results">
+                                <StackPanel>
+                                    <theme:InfoBar x:Name="CheckStatus"/>
+                                    <ItemsControl x:Name="ResultList" Focusable="False" Margin="0,12,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="0,8">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Duration}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Width="80"/>
+                                                            <TextBlock Text="{Binding Outcome}">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource Danger}"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Passed}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource Success}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </DockPanel>
+                                                        <ItemsControl ItemsSource="{Binding Texts}" ItemTemplate="{StaticResource LabelledText}" Focusable="False"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
                     </Grid>
                 </Grid>
             </Grid>

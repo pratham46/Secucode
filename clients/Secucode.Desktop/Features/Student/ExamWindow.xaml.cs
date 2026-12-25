@@ -27,6 +27,7 @@ public partial class ExamWindow : Window
     private readonly FaceMonitor _face;
     private readonly AttemptOutbox _outbox;
     private readonly ExamSession _session;
+    private readonly SampleTestsViewModel _samples;
     private readonly LiveConnection _live;
     private readonly AudioRecorder _audio = new();
     private readonly CancellationTokenSource _cts = new();
@@ -45,6 +46,7 @@ public partial class ExamWindow : Window
         _face = face;
         _outbox = new AttemptOutbox(AttemptOutbox.DefaultRoot, attempt.Id, new ApiAttemptSender(api));
         _session = new ExamSession(attempt, _outbox, () => DateTime.UtcNow);
+        _samples = new SampleTestsViewModel(api, _session);
         _live = new LiveConnection(api.Http.BaseAddress!, api.FreshAccessTokenAsync);
         _localCopy = Path.Combine(AppSettings.DataDir, "code", $"{attempt.Id}.txt");
 
@@ -113,6 +115,7 @@ public partial class ExamWindow : Window
         _faceTimer.Start();
         _saveTimer.Start();
         _outbox.Start();
+        _ = ResyncAsync(); // the sample tests; offline, they come with the first hub connection
         _ = _live.StartWithRetryAsync(_cts.Token);
         Tick();
     }
@@ -170,7 +173,8 @@ public partial class ExamWindow : Window
 
     private async void Run_Click(object sender, RoutedEventArgs e)
     {
-        RunButton.IsEnabled = false;
+        SetRunning(true);
+        ResultsPanel.Visibility = Visibility.Collapsed;
         OutputBox.Text = "Running…";
         try
         {
@@ -190,8 +194,40 @@ public partial class ExamWindow : Window
         }
         finally
         {
-            RunButton.IsEnabled = true;
+            SetRunning(false);
         }
+    }
+
+    // Run and Check samples share the output area (and the server's limit on runs), so they take turns.
+    private void SetRunning(bool running) => RunButton.IsEnabled = CheckButton.IsEnabled = !running;
+
+    private async void Check_Click(object sender, RoutedEventArgs e)
+    {
+        SetRunning(true);
+        try
+        {
+            var check = _samples.CheckAsync(SelectedLanguage, CodeEditor.Text);
+            ShowCheck();
+            await check;
+        }
+        finally
+        {
+            if (!_session.Ended) ShowCheck();
+            SetRunning(false);
+        }
+    }
+
+    private void ShowCheck()
+    {
+        ResultsPanel.Visibility = Visibility.Visible;
+        CheckStatus.Show(_samples.Severity, _samples.Message);
+        ResultList.ItemsSource = _samples.Results;
+    }
+
+    private void ShowSamples()
+    {
+        SampleList.ItemsSource = _samples.Samples;
+        SamplesPanel.Visibility = CheckButton.Visibility = _samples.HasSamples ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Submit_Click(object sender, RoutedEventArgs e)
@@ -325,7 +361,13 @@ public partial class ExamWindow : Window
 
     private async Task ResyncAsync()
     {
-        try { _session.Resync((await _api.AttemptAsync(_session.Attempt.Id)).Attempt); }
+        try
+        {
+            var fresh = await _api.AttemptAsync(_session.Attempt.Id);
+            _session.Resync(fresh.Attempt);
+            _samples.Show(fresh.Samples);
+            ShowSamples();
+        }
         catch (ApiError) { } // offline: the hub reconnects and this runs again
     }
 }

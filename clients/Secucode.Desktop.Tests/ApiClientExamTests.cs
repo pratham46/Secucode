@@ -72,6 +72,27 @@ public sealed class ApiClientExamTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Code_is_checked_against_the_sample_tests_only_until_the_exam_is_submitted()
+    {
+        var (s, author, studentUser) = await PeopleAsync();
+        var exam = await _world.ExamAsync(author.Id, s.Batch, questions: 1, configure: e => e.Questions[0].TestCases =
+            [new("a", "a", IsSample: true), new("b", "x", IsSample: true), new("hidden", "hidden")]);
+        var student = await SignInAsync(studentUser);
+        var attempt = await student.StartAttemptAsync(exam.Id, World.Pin);
+
+        Assert.Equal(["a", "b"], (await student.AttemptAsync(attempt.Id)).Samples!.Select(t => t.Input));
+        var results = await student.RunSamplesAsync(attempt.Id, new RunSamplesRequest("Python", "print(input())"));
+
+        Assert.Equal([("a", true), ("b", false)], results.Select(r => (r.Input!, r.Passed)));
+        Assert.Equal("b", results[1].Actual!.Trim());
+        Assert.Equal("", (await student.AttemptAsync(attempt.Id)).Attempt.Code); // checking is not saving
+
+        await student.SubmitAsync(attempt.Id, new SubmitRequest("x", "Python", null));
+        var e = await Assert.ThrowsAsync<ApiError>(() => student.RunSamplesAsync(attempt.Id, new RunSamplesRequest("Python", "x")));
+        Assert.Equal(409, e.Status);
+    }
+
+    [Fact]
     public async Task Code_round_trips_unicode()
     {
         var (s, author, studentUser) = await PeopleAsync();
